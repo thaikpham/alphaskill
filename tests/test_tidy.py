@@ -135,3 +135,14 @@ def test_workflow_is_valid_and_touches_only_lessons():
     job = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["tidy"]
     script = job["steps"][-1]["run"]
     assert re.findall(r"git add (.+?) 2>", script) == ["-- lessons.jsonl"] and "refs/heads/$BRANCH" in script
+
+
+def test_a_machine_that_syncs_meanwhile_loses_nothing():
+    """The pull request was merged while another machine added a lesson and corrected an old one once more."""
+    from sony_alpha_viet import merge
+    base = [row("a", "", "Câu ngắn", "2020-01-01"), row("b", "", "Nêu nguồn số liệu", "2020-01-01")]
+    tidied = tidy.apply(base, tidy.plan(base, NOW), NOW)
+    assert {r["status"] for r in tidied} == {"retired"}
+    other = [base[0], {**base[1], "count": 2, "updated": "2026-12-21T09:00:00"}, row("new", "", "Mở bài bằng con số", "2026-12-21")]
+    got = {r["id"]: r for r in merge.merge("lessons.jsonl", base, other, tidied)[0]}
+    assert got["a"]["status"] == "retired" and got["b"]["status"] == "active" and got["b"]["count"] == 2 and "new" in got
