@@ -73,6 +73,7 @@ def record(store, mode: str, before: str, after: str, why: str = "", by: str = "
     row = next((r for r in rows if r["id"] == key), None)
     if row:  # the same correction again: it was forgotten once, so it counts more
         row["count"] = row.get("count", 1) + 1
+        row["again"] = [*row.get("again", []), now][-20:]
         row["why"] = why or row.get("why", "")
         if by == "user" and row["status"] != "active":
             row.update({"by": by, "status": status})
@@ -183,6 +184,11 @@ def observe(kind: str, key: str, once: str = "", **data) -> None:
         pass
 
 
+def see_translation(en: str, ok: bool) -> None:
+    """The user accepted a proposed translation as it was (ok) or corrected it."""
+    observe("translation", core._key(en), once=f"{memory._now()[:10]}-{ok}", ok=ok)
+
+
 def _question_key(text: str) -> str:
     return " ".join(sorted(set(knowledge.content_words(text))))
 
@@ -231,7 +237,7 @@ def see_audit(markdown: str, result: dict) -> None:
         return
     fm, h1 = as_article(markdown).fm, re.search(r"^# +(.+)$", markdown, re.M)
     post = str(fm.get("slug") or (h1.group(1) if h1 else markdown[:120])).strip()
-    observe("audit", post, once="first", failed=[f["id"] for f in result["failed"]])
+    observe("audit", post, once="first", failed=[f["id"] for f in result["failed"]], score=result["overall_score"])
 
 
 def often_failed(posts: int = 10, least: int = 3) -> list[dict]:
@@ -245,6 +251,7 @@ def often_failed(posts: int = 10, least: int = 3) -> list[dict]:
 # ---------------- review ----------------
 def review(store, approve: list[str] | None = None, reject: list[str] | None = None) -> dict:
     """What waits for the user. approve/reject: lesson ids they decided on; rejecting a question's id closes it."""
+    from . import score
     rows, done, unknown = load(), {"approved": [], "rejected": [], "closed": []}, []
     questions = {q["id"]: q for q in open_questions()}
     for wanted, status in [(i, "active") for i in approve or []] + [(i, "rejected") for i in reject or []]:
@@ -271,6 +278,7 @@ def review(store, approve: list[str] | None = None, reject: list[str] | None = N
         "unanswered_questions": [{k: q[k] for k in ("id", "question", "asked", "last")} for q in asked[:10]],
         "unanswered_total": len(asked),
         "often_failed_blog_items": often_failed(),
+        "score": score.report(store),
         "rules_undone_by_user": [{"id": s["id"], "rule": s.get("learned_from") or s["pattern"], "at": s.get("disabled_at", "")}
                                  for s in store.rules["substitutions"] if s.get("disabled_by") == "revert"],
         "builtin_rules_user_disagrees_with": [{"rule": k, "times": n} for k, n in

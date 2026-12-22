@@ -14,6 +14,8 @@ __pycache__
 /feedback.jsonl
 lessons.jsonl
 observations.jsonl
+evals.jsonl
+evals/results/
 /LEARNING_LOG.md
 /knowledge/
 

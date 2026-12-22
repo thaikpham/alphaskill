@@ -78,7 +78,7 @@ def get_guidelines(section: str = "all") -> str:
     if section in ("all", "lessons") and not PUBLIC:
         rows = [r for r in lessons.active(*(("menu",) if section == "all" else ())) if section == "lessons" or not r["topic"]][:30 if section == "lessons" else 8]
         if rows:
-            parts.append("## Bài học người dùng đã xác nhận (thuật ngữ khóa vẫn thắng)\n" + "\n".join(
+            parts.append("## Bài học người dùng đã xác nhận (thuật ngữ khóa vẫn thắng). Học cách sửa; đừng chép số liệu hay tên máy trong ví dụ sang bài khác\n" + "\n".join(
                 f"- [{r['mode']}{', ' + r['topic'] if r['topic'] else ''}] " + (f"`{lessons._cut(r['before'], 200)}` → " if r["before"] else "")
                 + f"`{lessons._cut(r['after'], 200)}`" + (f" ({r['why']})" if r["why"] else "") for r in rows))
     if section in ("all", "learning_log") and not PUBLIC and (DATA / "LEARNING_LOG.md").exists():
@@ -172,6 +172,7 @@ def record_feedback(en: str, wrong: str, right: str, reason: str = "", project: 
     """Ghi nhớ một lần người dùng sửa bản dịch. Lưu thành bản đã duyệt; quy tắc tự học nào làm hỏng bản này thì tự tắt (auto_disabled).
     always=True (người dùng nói "từ nay / luôn luôn"): lập quy tắc từ chính lần sửa này nếu qua kiểm tra, không thì nằm ở pending."""
     res = memory.record_feedback(store, en, wrong, right, reason, project, always, _layout(max_width, font_w, font_h, rows, linefeed))
+    lessons.see_translation(en, ok=False)
     for rule in res["builtin_rules_conflict"]:
         lessons.observe("rule", rule["id"], once=en, en=en, would_give=rule["would_give"])
     return res
@@ -189,7 +190,7 @@ def record_lesson(mode: str, before: str, after: str, why: str = "", by: str = "
 @tool
 def review_lessons(approve: list[str] = None, reject: list[str] = None) -> dict:
     """Những gì hệ thống tự ghi được và cần người dùng xem: bài học chờ duyệt, câu hỏi kho kiến thức chưa trả lời được, tiêu chí blog hay trượt,
-    quy tắc bị sửa ngược. approve / reject: id mà NGƯỜI DÙNG đã quyết; reject id của câu hỏi = đóng câu hỏi đó."""
+    quy tắc bị sửa ngược, và `score`: tỷ lệ lỗi đã sửa bị lặp lại, bản dịch đạt ngay lần đầu, số câu hỏi còn bỏ ngỏ (30 ngày này và 30 ngày trước). approve / reject: id mà NGƯỜI DÙNG đã quyết; reject id của câu hỏi = đóng câu hỏi đó."""
     return lessons.review(store, approve, reject)
 
 
@@ -198,6 +199,8 @@ def remember_translation(en: str, vi: str, project: str = "", tm_id: str = "", a
     """Lưu một cặp EN→VI vào bộ nhớ dịch. Mặc định là bản AI nháp (ai-draft), không ghi đè bản đã duyệt.
     approved=True CHỈ khi chính người dùng đã duyệt bản này; duyệt lại cùng nội dung sẽ nâng nháp thành bản duyệt. Chuỗi chỉ khác icon đầu dòng giữ icon của chính nó;
     chuỗi khác token ở giữa không bị đụng. tm_id (S#) để ghi đúng một dòng."""
+    if approved:
+        lessons.see_translation(en, ok=True)
     return memory.remember_translation(store, en, vi, project, status="user-approved" if approved else core.DRAFT, tm_id=tm_id)
 
 
@@ -389,7 +392,8 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: lis
     """Chấm bài blog một lượt theo 40 tiêu chí checklist (SEO 1–10, AIO 11–25, Schema 26–35, Brand 36–40). Chỉ đọc, không ghi file.
     Trả về overall_score, verdict (Đạt ≥80 / Cần sửa 60–79 / Thấp <60; tiêu chí bắt buộc fail thì không Đạt, kèm verdict_reason),
     groups, aio_group_score, failed (chỉ fail: id, line, quote, fix), manual_review (người duyệt), not_applicable (kèm lý do),
-    not_checked (chưa có bộ kiểm), required_failed. check_links=True mới gọi mạng kiểm link sống. today: YYYY-MM-DD, trống = hôm nay."""
+    not_checked (chưa có bộ kiểm), required_failed.
+    Chặn mức Đạt khi có: câu đặt đối thủ trên Sony (39), megapixel trái kho kiến thức (17), số liệu hiệu quả không nguồn (16), lời kể vô danh (25). check_links=True mới gọi mạng kiểm link sống. today: YYYY-MM-DD, trống = hôm nay."""
     if secondary_keywords is None:
         secondary_keywords = []
     res = blog.blog_audit(markdown, primary_keyword, secondary_keywords, check_links, today)

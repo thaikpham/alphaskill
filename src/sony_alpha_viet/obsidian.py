@@ -436,7 +436,10 @@ def audit_note(path: str, primary_keyword: str = "") -> dict:
         p = vault_dir() / p
     if p.suffix != ".md":
         p = p.with_suffix(".md")
-    r = blog.seo_audit(p.read_text(encoding="utf-8"), primary_keyword)
+    text = p.read_text(encoding="utf-8")
+    r = blog.seo_audit(text, primary_keyword)
+    wrong = blog.claims.problems(text)
+    r["complete"] = r["complete"] and not wrong
     report = p.with_name(f"{p.stem} — SEO audit.md")
     rows = ["| # | Mục | Kết quả | Bằng chứng | Cách sửa |", "|---|---|---|---|---|"]
     for i in r["items"]:
@@ -445,10 +448,12 @@ def audit_note(path: str, primary_keyword: str = "") -> dict:
     write_note(report, {"audit_of": f"[[{p.stem}]]", "seo_score": r["score"], "seo_percent": r["score_percent"],
                         "seo_complete": r["complete"], "audited": _today(), "tags": ["sony-alpha-viet/audit"]},
                f"# SEO/AIO audit: [[{p.stem}]]\n\nĐiểm **{r['score']}** ({r['score_percent']}%) · "
-               f"{'✅ đủ mục bắt buộc' if r['complete'] else '❌ còn mục bắt buộc: ' + ', '.join(map(str, r['required_failed']))}"
-               f" · {r['words']} từ\n\n`*` = mục bắt buộc\n\n" + "\n".join(rows))
+               f"{'✅ đủ mục bắt buộc' if r['complete'] else '❌ còn mục bắt buộc: ' + ', '.join(map(str, [*r['required_failed'], *(['câu cần sửa'] if wrong else [])]))}"
+               f" · {r['words']} từ\n\n" + ("## Câu cần sửa\n" + "\n".join(f"- Dòng {ln}: {why}. {q}" for ln, q, why in wrong) + "\n\n" if wrong else "")
+               + "`*` = mục bắt buộc\n\n" + "\n".join(rows))
     upsert_props(p, {"seo_score": r["score"], "seo_complete": r["complete"], "seo_audited": _today()})
-    return {"note": str(p), "report": str(report), "score": r["score"], "complete": r["complete"], "required_failed": r["required_failed"]}
+    return {"note": str(p), "report": str(report), "score": r["score"], "complete": r["complete"], "required_failed": r["required_failed"],
+            **({"claims_to_fix": [{"line": ln, "quote": q, "why": why} for ln, q, why in wrong]} if wrong else {})}
 
 
 def main():

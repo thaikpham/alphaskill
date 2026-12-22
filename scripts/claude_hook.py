@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PRIVATE = re.compile(r"(^|/)(tm|feedback|lessons|observations)\.jsonl$|(^|/)LEARNING_LOG\.md$|(^|/)knowledge/|\.(pdf|docx?|xlsx?|epub)$", re.I)
+PRIVATE = re.compile(r"(^|/)(tm|feedback|lessons|observations|evals)\.jsonl$|(^|/)LEARNING_LOG\.md$|(^|/)knowledge/|\.(pdf|docx?|xlsx?|epub)$", re.I)
 PUBLIC = ("data-sample/", "portable/")
 
 

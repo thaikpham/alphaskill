@@ -8,7 +8,7 @@ import re
 RULE_LISTS = {"substitutions": lambda s: s["id"], "banned": lambda b: b["pattern"], "rejected": lambda r: r["sig"]}
 LISTS = {"glossary.json": lambda g: g["en"].lower(), "keep_english.json": lambda k: k["term"], "tm.jsonl": lambda t: str(t.get("id")),
          "lessons.jsonl": lambda x: x["id"]}
-MERGED = (*LISTS, "rules.json", "exceptions.json", "feedback.jsonl", "observations.jsonl", "LEARNING_LOG.md")
+MERGED = (*LISTS, "rules.json", "exceptions.json", "feedback.jsonl", "observations.jsonl", "evals.jsonl", "LEARNING_LOG.md")
 
 
 def parse(name: str, text: str | None):
@@ -143,7 +143,7 @@ def _split_shared_ids(base: list, ours: list, theirs: list, content) -> list:
 def merge(name: str, base, ours, theirs) -> tuple[object, list[dict]]:
     """(merged content, conflicts settled automatically). base = common ancestor."""
     conflicts: list[dict] = []
-    if name in ("feedback.jsonl", "observations.jsonl"):  # logs: keep every line of both
+    if name in ("feedback.jsonl", "observations.jsonl", "evals.jsonl"):  # logs: keep every line of both
         seen = {json.dumps(x, sort_keys=True): x for x in [*theirs, *ours]}
         return sorted(seen.values(), key=lambda x: str(x.get("time") or "")), conflicts
     if name == "LEARNING_LOG.md":

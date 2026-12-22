@@ -71,6 +71,21 @@ def obsidian(args):
     return _call("alphaskill obsidian", ob.main, args)
 
 
+def score(args):
+    if len(args) > 1 or args and not args[0].isdigit():
+        print("dùng: alphaskill score [SỐ_NGÀY]", file=sys.stderr)
+        return 2
+    from . import core, score as s
+    print(json.dumps(s.report(core.Store(), int(args[0]) if args else 30), ensure_ascii=False, indent=1))
+    return 0
+
+
+def evals(args):
+    _repo("eval")
+    from . import evals as ev
+    return _call("alphaskill eval", ev.main, args)
+
+
 def build(args):
     return _script("build", "build_portable.py", args)
 
@@ -135,6 +150,9 @@ COMMANDS = {
     "review-pairs": (review_pairs, "FOLDER OUT.xlsx MAPPING.json",
                      "gom bộ *_VN.xls thành file rà soát English | Vietnamese không trùng + mapping"),
     "obsidian": (obsidian, "export | import [--apply] | audit NOTE [--keyword K]", "đồng bộ với vault Obsidian"),
+    "score": (score, "[SỐ_NGÀY]", "ba số đo từ nhật ký thật: lỗi đã sửa bị lặp lại, bản dịch đạt ngay lần đầu, câu hỏi kho chưa trả lời được"),
+    "eval": (evals, "[--list] [--public] [--model M] [--runs N] [--budget USD]",
+             "so kết quả có và không có skill trên chính những lỗi đã sửa (gọi Claude, tính vào hạn mức)"),
     "build": (build, "[--check]", "sinh lại llms-*.txt và portable/ từ skill + data-sample (cần bản clone)"),
     "export": (export, "[SRC] [OUT]", "lọc dữ liệu riêng thành data-sample/ công khai (cần bản clone)"),
     "publish": (publish, "[--no-push]", "Obsidian → dữ liệu riêng → data-sample/ → api.alphacolorlab.com (cần bản clone)"),

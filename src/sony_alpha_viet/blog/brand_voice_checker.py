@@ -9,6 +9,7 @@ Cách dùng:
 
 import re
 
+from . import claims
 from ._doc import as_article, band, finding, fold, quote
 
 # 36-38: hai vế phải nằm trong CÙNG một câu, không chấm theo từ khóa rời.
@@ -18,9 +19,6 @@ NGAM_RX = r"ngam e\b|e-mount"
 NGAM_CLAIM_RX = r"nho gon|200|mot ngam|1 ngam|he sinh thai|18\s*mm|dung chung|chung ngam"
 KANDO_RX = r"kando|can bang(?!\s+(?:trang|sang|mau))"
 KANDO_CLAIM_RX = r"kando|triet ly|sony|diem ngot|tinh toan|giua"
-COMP = r"\b(?:canon|nikon|fuji\w*|panasonic|lumix|leica|olympus|hasselblad|dji|doi thu|hang khac)\b"
-COMP_WIN_RX = rf"{COMP}[^.!?\n]{{0,50}}?(?:tot hon|vuot troi|hon han|vuot)[^.!?\n]{{0,20}}?\bsony\b"
-SONY_LOSE_RX = rf"\bsony\b[^.!?\n]{{0,30}}?(?<!khong )(?:kem hon|thua|kem xa)[^.!?\n]{{0,40}}?{COMP}"
 WEAK_RX = (r"\bbi crop\b|\bcrop\s*\d[\d.,]*\s*x\s+khi\b|\bnang hon\b|\bdat (?:hon|tien|do)\b|\bgia dat\b"
            r"|\bnong\b|\bhan che\b|\bnhuoc diem\b")
 SOLUTION_RX = r"e-mount|ngam e|giai phap|(?:lua chon|chon)[^.!?]{0,60}?trong[^.!?]{0,30}?\bhe\b"
@@ -60,14 +58,6 @@ def check_kando(text) -> dict:
                      KANDO_CLAIM_RX)
 
 
-def _clause(raw: str, rxs: tuple) -> str:
-    """Câu chứa cặp so sánh, để trích dẫn đúng chỗ vi phạm thay vì cả dòng."""
-    for s in re.split(r"(?<=[.!?])\s+", raw):
-        if any(re.search(rx, fold(s)) for rx in rxs):
-            return s
-    return raw
-
-
 def check_no_competitor_win(text) -> dict:
     """
     Criterion 39: fail khi kết luận đối thủ tốt hơn Sony hoặc Sony kém hơn đối thủ.
@@ -75,8 +65,7 @@ def check_no_competitor_win(text) -> dict:
     """
     a = as_article(text)
     name = "Không kết luận đối thủ tốt hơn Sony"
-    rxs = (COMP_WIN_RX, SONY_LOSE_RX)
-    comp = sorted({(ln, quote(_clause(raw, rxs))) for ln, raw in a.grep(COMP_WIN_RX) + a.grep(SONY_LOSE_RX)})
+    comp = [(ln, q) for ln, q, _ in claims.rivals(a)]
     weak = []
     for blk in a.blocks():
         joined = fold(" ".join(raw for _, raw in blk))
@@ -85,7 +74,7 @@ def check_no_competitor_win(text) -> dict:
             weak.append((ln, quote(raw)))
     if comp:
         return finding(39, name, False, f"Vi phạm: dòng {comp[0][0]} kết luận đối thủ hơn Sony",
-                       "Bỏ câu đối thủ tốt hơn Sony", comp)
+                       "Bỏ kết luận đó; nêu Sony phù hợp với nhu cầu nào, hoặc giải pháp trong hệ E-mount", comp)
     if weak:
         return finding(39, name, False,
                        f"Cần người duyệt: dòng {weak[0][0]} nêu điểm hạn chế của Sony, chưa thấy giải pháp E-mount "
