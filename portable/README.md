@@ -20,7 +20,8 @@ uv run python scripts/build_portable.py
 | Nền tảng | Quy tắc + glossary | File kiến thức | Công cụ MCP (bộ nhớ dịch, đo độ rộng, chấm SEO tự động) |
 |---|---|---|---|
 | Claude Code | ✅ | ✅ | ✅ |
-| Gemini CLI | ✅ | ✅ | ✅ |
+| Antigravity CLI (Gemini, tài khoản Google cá nhân) | ✅ | ✅ | ✅ |
+| Gemini CLI (gói doanh nghiệp hoặc API key trả phí) | ✅ | ✅ | ✅ |
 | Codex (ChatGPT trên máy tính, dòng lệnh) | ✅ | ✅ | ✅ |
 | ChatGPT (Custom GPT) | ✅ | ✅ | Khi nối thêm máy chủ (xem [bên dưới](#ứng-dụng-web-và-điện-thoại-kèm-công-cụ)) |
 | Gemini app (Gem) | ✅ | ✅ | Khi nối thêm máy chủ, hiện chỉ ở Mỹ |
@@ -38,7 +39,7 @@ Khi đó, hãy kiểm tra lại độ dài meta và số từ.
 
 ---
 
-## Codex và Gemini CLI (đầy đủ như Claude Code)
+## Codex, Antigravity CLI và Gemini CLI (đầy đủ như Claude Code)
 
 Cần [uv](https://docs.astral.sh/uv/). Codex:
 ```bash
@@ -49,11 +50,17 @@ codex plugin add sony-alpha-viet@alphaskill
 ```
 Lần mở `codex` kế tiếp, khi thấy "Hooks need review", chọn **Trust all and continue** để bật phần tự học.
 
-Gemini CLI:
+Gemini với tài khoản Google cá nhân (miễn phí, AI Pro, AI Ultra) dùng [Antigravity CLI](https://antigravity.google/docs/cli-getting-started); từ tháng 6/2026 Gemini CLI không nhận các tài khoản này nữa:
+```bash
+agy plugin install https://github.com/thaikpham/alphaskill
+```
+Lần gọi công cụ đầu tiên, `agy` hỏi quyền: cho phép mọi công cụ của máy chủ này. Cập nhật: gỡ bằng `agy plugin uninstall sony-alpha-viet` rồi cài lại; bộ nhớ nằm ngoài plugin nên không mất.
+
+Gemini CLI, chỉ cho gói Code Assist Standard/Enterprise hoặc API key trả phí:
 ```bash
 gemini extensions install https://github.com/thaikpham/alphaskill
 ```
-Cả hai gồm skill `sony-alpha-viet`, MCP server và phần tự học. Để dùng dữ liệu riêng, ghi đường dẫn vào `~/.config/sony-alpha-viet/config.json` (`{"data": "…"}`), hoặc đặt `SONY_VN_DATA` trước khi chạy `codex` hay `gemini`.
+Cả ba gồm skill `sony-alpha-viet`, MCP server và phần tự học. Để dùng dữ liệu riêng, ghi đường dẫn vào `~/.config/sony-alpha-viet/config.json` (`{"data": "…"}`), hoặc đặt `SONY_VN_DATA` trước khi chạy `codex`, `agy` hay `gemini`.
 
 ## ChatGPT — Custom GPT
 
@@ -103,7 +110,7 @@ Custom GPT và Gem chỉ có văn bản. Muốn ứng dụng tự tra thuật ng
 | [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) | Gói Business hoặc Enterprise/Edu | Không, chỉ trên web |
 | [Gemini](https://support.google.com/gemini/answer/17209137) | Từ 18 tuổi, ở Mỹ, giao diện tiếng Anh, bật History | Có, sau khi nối trên web |
 
-Chưa đủ điều kiện thì dùng Custom GPT, Gem, hoặc Codex và Gemini CLI (hai công cụ này không cần nối gì và có đủ tính năng).
+Chưa đủ điều kiện thì dùng Custom GPT, Gem, hoặc Codex và Antigravity CLI (hai công cụ này không cần nối gì và có đủ tính năng).
 
 ### Mức 1: chỉ tra cứu và kiểm tra
 

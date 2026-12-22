@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "sony-alpha-viet": {
+      "command": "uv",
+      "args": ["run", "--directory", "${PLUGIN_ROOT}", "sony-alpha-viet-mcp", "--push"],
+      "env": {
+        "UV_PROJECT_ENVIRONMENT": "${PLUGIN_DATA}/venv",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      }
+    }
+  }
+}

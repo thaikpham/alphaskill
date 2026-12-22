@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.0 — 2026-12-22
+- Gói cho Antigravity CLI (`agy`), nơi tài khoản Google cá nhân dùng Gemini từ tháng 6/2026: `agy plugin install https://github.com/thaikpham/alphaskill`. Đủ công cụ, chung bộ nhớ, có tự học.
+  - Nhắc ghi lại khi người dùng vừa sửa: hook ghi tên công cụ sau mỗi lần gọi và đối chiếu ở cuối lượt.
+  - Antigravity không báo khi phiên kết thúc, nên máy chủ tự lưu và đẩy bộ nhớ mỗi phút và khi dừng: `sony-alpha-viet-mcp --push`.
+- Khi mạng hỏng, việc tự đẩy bộ nhớ không còn bắt công cụ phải chờ (cả ở `alphaskill serve --login`).
+- Hướng dẫn ghi rõ Gemini CLI nay chỉ nhận gói Code Assist doanh nghiệp hoặc API key trả phí.
+
 ## 1.11.0 — 2026-12-22
 - Chạy trên cả ba AI: Claude, GPT (Codex) và Gemini (Gemini CLI), chung một bộ nhớ trên cùng máy.
   - Codex: thêm `.codex-plugin/`. Trước đây cài được nhưng máy chủ công cụ không khởi động, vì Codex không thay biến đường dẫn trong tham số.

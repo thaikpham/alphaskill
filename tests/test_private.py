@@ -180,7 +180,7 @@ def test_the_address_must_be_https_and_bare(url):
 def test_what_was_learned_is_pushed_without_being_asked(tmp_path):
     """The apps have no end-of-session signal."""
     import threading
-    from sony_alpha_viet import private, sync
+    from sony_alpha_viet import sync
     git = lambda *a, cwd=None: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout
     git("init", "-q", "--bare", "-b", "main", str(tmp_path / "far.git"))
     git("clone", "-q", str(tmp_path / "far.git"), str(tmp_path / "data"))
@@ -191,7 +191,7 @@ def test_what_was_learned_is_pushed_without_being_asked(tmp_path):
     git("branch", "-u", "origin/main", cwd=data)
     (data / "lessons.jsonl").write_text('{"id": "1", "after": "a"}\n{"id": "2", "after": "b"}\n', encoding="utf-8")
     assert sync.target(data).get("why") is None
-    private.keep_in_step(data, threading.RLock(), every=0.1)
+    sync.keep_in_step(data, threading.RLock(), every=0.1)
     for _ in range(100):
         if '"2"' in git("show", "main:lessons.jsonl", cwd=tmp_path / "far.git"):
             return

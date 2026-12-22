@@ -1,4 +1,4 @@
-"""Keep the learned memory in its git remote (alphaskill-data): pull when a session starts, push when it ends.
+"""Keep the learned memory in its git remote (alphaskill-data): pull when a session starts, push when it ends (or as it goes: keep_in_step).
 
 Only for a data directory that is its own git checkout with a remote; never the repo around it. Off: SONY_VN_SYNC=0 or "sync": false in
 config.json. Both sides changed → the data files are merged item by item (merge.py); notes and rules.md are left to git, and a conflict there
@@ -226,6 +226,50 @@ def start_background_pull(data: Path, lock) -> None:
         if not LAST["ok"]:
             print(f"sony-alpha-viet: không kéo được bộ nhớ: {LAST['why']}", file=sys.stderr)
     threading.Thread(target=run, daemon=True).start()
+
+
+def save_and_push(data: Path, lock) -> dict:
+    """`end` in the middle of a session. Tools wait for `lock`, so a slow or missing network is found out before taking it."""
+    t = target(data)
+    if "why" in t:
+        return {"ok": True, "enabled": False, "why": t["why"]}
+    try:
+        with lock, _one_at_a_time(data):
+            commit(data, "Bộ nhớ dịch: tự lưu", MEMORY)
+        if status(data).get("not_pushed") == 0:
+            return {"ok": True, "enabled": True, "pushed": 0}
+        _fetch(data, t)
+    except GitError as e:
+        return {"ok": False, "enabled": True, "why": str(e)}
+    with lock:
+        return push(data)
+
+
+def keep_in_step(data: Path, lock, every: float = 60) -> None:
+    """For apps that never say that a conversation is over: save and push what was learned every minute, and pull every ten."""
+    import threading
+    import time
+
+    def run():
+        n, told = 0, ""
+        while True:
+            time.sleep(every)
+            n += 1
+            done = save_and_push(data, lock)
+            if done["ok"] and n % 10 == 0:
+                done = pull(data, lock)
+            why = "" if done["ok"] else done.get("why", "")
+            if why and why != told:
+                print(f"sony-alpha-viet: chưa đồng bộ được bộ nhớ: {why}", file=sys.stderr)
+            told = why
+    threading.Thread(target=run, daemon=True).start()
+
+
+def end_apart() -> None:
+    """`end` in a process of its own: a client that stops the server does not wait for a push."""
+    apart = {"creationflags": 0x00000008 | 0x00000200} if os.name == "nt" else {"start_new_session": True}  # DETACHED_PROCESS | NEW_PROCESS_GROUP
+    subprocess.Popen([sys.executable, "-m", "sony_alpha_viet.sync", "end"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, **apart)
 
 
 def main(argv: list[str] | None = None) -> int:

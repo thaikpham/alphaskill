@@ -31,7 +31,7 @@ def test_gemini_extension_folder_is_never_written():
 
 
 def test_every_host_has_the_same_plugin():
-    assert {load(f)["name"] for f in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "gemini-extension.json")} == {NAME}
+    assert {load(f)["name"] for f in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".antigravity-plugin/plugin.json", "gemini-extension.json")} == {NAME}
 
 
 def test_every_tool_says_whether_it_writes():

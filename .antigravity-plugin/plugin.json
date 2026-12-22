@@ -1,0 +1,19 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "sony-alpha-viet",
+  "displayName": "Sony Alpha Việt",
+  "version": "1.12.0",
+  "description": "Dịch menu máy ảnh Sony sang tiếng Việt (bộ nhớ dịch, đo độ rộng, tự học) và viết/chấm blog máy ảnh chuẩn SEO/AIO (AIO-first)",
+  "suggestedPrompts": [
+    "Dịch menu Sony: Focus Area, Silent Mode",
+    "Viết blog tiếng Việt về chụp chân dung bằng Sony A7 IV",
+    "Học viên hỏi: khẩu độ là gì? Soạn câu trả lời"
+  ],
+  "author": {
+    "name": "Pham Khang Thai"
+  },
+  "homepage": "https://github.com/thaikpham/alphaskill",
+  "repository": "https://github.com/thaikpham/alphaskill",
+  "license": "MIT",
+  "keywords": ["sony", "alpha", "vietnamese", "translation", "seo", "aio"]
+}

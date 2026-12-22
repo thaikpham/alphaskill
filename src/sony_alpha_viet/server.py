@@ -740,7 +740,7 @@ def make_public() -> None:
 
 
 def main():
-    """stdio (Claude Code, Gemini CLI) by default; --http for remote clients (ChatGPT developer mode, other MCP hosts)."""
+    """stdio (Claude Code, Codex, Gemini CLI, Antigravity) by default; --http for remote clients (ChatGPT developer mode, other MCP hosts)."""
     import argparse
     import sys
     ap = argparse.ArgumentParser()  # prog from argv: sony-alpha-viet-mcp or "alphaskill serve"
@@ -748,6 +748,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--read-only", action="store_true", help="tắt các tool ghi dữ liệu và đọc/ghi file (nên bật khi mở ra Internet)")
+    ap.add_argument("--push", action="store_true", help="tự lưu và đẩy bộ nhớ mỗi phút và khi dừng, cho nơi không báo lúc phiên kết thúc")
     ap.add_argument("--login", default="", metavar="https://TÊN-MIỀN", help="mở cho ứng dụng ChatGPT, Gemini, Claude với dữ liệu của bạn, có đăng nhập")
     ap.add_argument("--app", action="append", default=[], metavar="TÊN-MIỀN", help="với --login: cho thêm một ứng dụng được đăng nhập")
     a = ap.parse_args()
@@ -761,6 +762,13 @@ def main():
         make_public()
     if not PUBLIC:
         sync.start_background_pull(DATA, LOCK)
+        if a.push:
+            import atexit
+            import os
+            import signal
+            sync.keep_in_step(DATA, LOCK)
+            atexit.register(sync.end_apart)
+            signal.signal(signal.SIGTERM, lambda *_: (sync.end_apart(), os._exit(0)))
     if a.http:
         import uvicorn
         from .api import build_app
