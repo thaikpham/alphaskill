@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Workflow `ColorLab revalidate` đổi thành `API deploy check`: chỉ kiểm API đã có đủ ghi chú. Bỏ bước làm mới `/learn`, vì site không còn endpoint đó và giữ bản ghi chú riêng.
 - API công khai: sau khi deploy, Worker thay container đang chạy bằng image mới ngay ở lượt gọi đầu tiên. Trước đây container cũ chạy tiếp tới khi 15 phút không có truy cập, nên API giữ dữ liệu cũ.
 
 ## 1.6.0 — 2026-12-22
