@@ -21,8 +21,9 @@ uv run python scripts/build_portable.py
 |---|---|---|---|
 | Claude Code | ✅ | ✅ | ✅ |
 | Gemini CLI | ✅ | ✅ | ✅ |
-| ChatGPT (Custom GPT) | ✅ | ✅ | Chỉ khi bật developer mode và có server HTTPS (xem bên dưới) |
-| Gemini app (Gem) | ✅ | ✅ | ❌ |
+| Codex (ChatGPT trên máy tính, dòng lệnh) | ✅ | ✅ | ✅ |
+| ChatGPT (Custom GPT) | ✅ | ✅ | Khi nối thêm máy chủ (xem [bên dưới](#ứng-dụng-web-và-điện-thoại-kèm-công-cụ)) |
+| Gemini app (Gem) | ✅ | ✅ | Khi nối thêm máy chủ, hiện chỉ ở Mỹ |
 | Meta AI (AI Studio) | ✅ bản nén 2.000 ký tự, nhớ giữa các chat | ❌ | ❌ |
 | Meta AI (dán prompt) | ✅ bản đầy đủ, chỉ trong một chat | ❌ | ❌ |
 
@@ -37,13 +38,22 @@ Khi đó, hãy kiểm tra lại độ dài meta và số từ.
 
 ---
 
-## Gemini CLI (đầy đủ nhất ngoài Claude Code)
+## Codex và Gemini CLI (đầy đủ như Claude Code)
 
-Cần [uv](https://docs.astral.sh/uv/):
+Cần [uv](https://docs.astral.sh/uv/). Codex:
+```bash
+codex plugin marketplace add thaikpham/alphaskill
+```
+```bash
+codex plugin add sony-alpha-viet@alphaskill
+```
+Lần mở `codex` kế tiếp, khi thấy "Hooks need review", chọn **Trust all and continue** để bật phần tự học.
+
+Gemini CLI:
 ```bash
 gemini extensions install https://github.com/thaikpham/alphaskill
 ```
-Extension gồm skill `sony-alpha-viet` và MCP server. Để dùng dữ liệu riêng, ghi đường dẫn vào `~/.config/sony-alpha-viet/config.json` (`{"data": "…"}`), hoặc đặt `SONY_VN_DATA` trước khi chạy `gemini`.
+Cả hai gồm skill `sony-alpha-viet`, MCP server và phần tự học. Để dùng dữ liệu riêng, ghi đường dẫn vào `~/.config/sony-alpha-viet/config.json` (`{"data": "…"}`), hoặc đặt `SONY_VN_DATA` trước khi chạy `codex` hay `gemini`.
 
 ## ChatGPT — Custom GPT
 
@@ -58,22 +68,6 @@ Cần gói ChatGPT có quyền tạo GPT.
    - Dịch các mục menu này sang tiếng Việt: …
    - Viết blog "…" với từ khóa chính "…"
    - Audit SEO AIO bài viết này
-
-### ChatGPT + công cụ MCP (nâng cao)
-ChatGPT chỉ kết nối được MCP server **từ xa qua HTTPS**, qua developer mode (tùy gói tài khoản). Cách làm:
-
-1. Chạy server ở chế độ HTTP, chỉ đọc:
-   ```bash
-   uv run sony-alpha-viet-mcp --http --read-only --host 127.0.0.1 --port 8765
-   ```
-2. Đưa endpoint `http://127.0.0.1:8765/mcp` ra Internet qua HTTPS, ví dụ bằng Cloudflare Tunnel hoặc ngrok.
-3. Trong ChatGPT: **Settings → Apps & Connectors → Advanced → Developer mode** → tạo connector với URL `https://<tên-miền>/mcp`.
-
-> ⚠️ **Bảo mật:**
-> - Server **không có xác thực**. Ai biết URL đều gọi được.
-> - Luôn dùng `--read-only`. Cờ này tắt các công cụ ghi dữ liệu và đọc/ghi file trên máy.
-> - Khi mở ra Internet, **không** trỏ `SONY_VN_DATA` vào bộ nhớ dịch riêng (ví dụ dữ liệu ILDC của Sony). Công cụ `search_memory` sẽ trả nội dung đó cho bất kỳ ai. Hãy dùng dữ liệu mẫu (để trống `SONY_VN_DATA`).
-> - Tắt tunnel khi không dùng.
 
 ## Gemini app — Gem
 
@@ -97,6 +91,53 @@ Lưu ý:
 - Hướng dẫn chỉ có hiệu lực trong cuộc trò chuyện đó.
 - Hội thoại dài có thể làm trợ lý "quên" quy tắc. Nhắc lại khi thấy trả lời lệch chuẩn.
 - Không có công cụ kiểm tra tự động, nên hãy tự đếm ký tự meta.
+
+## Ứng dụng web và điện thoại, kèm công cụ
+
+Custom GPT và Gem chỉ có văn bản. Muốn ứng dụng tự tra thuật ngữ, đo độ rộng và chấm bài bằng máy thì nối thêm máy chủ MCP. Có hai mức.
+
+**Ai nối được** (theo trang trợ giúp của hãng, tháng 12/2026; điều kiện hay đổi nên xem lại trước khi làm):
+
+| Ứng dụng | Điều kiện để nối máy chủ MCP riêng | Trên điện thoại |
+|---|---|---|
+| [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) | Gói Business hoặc Enterprise/Edu | Không, chỉ trên web |
+| [Gemini](https://support.google.com/gemini/answer/17209137) | Từ 18 tuổi, ở Mỹ, giao diện tiếng Anh, bật History | Có, sau khi nối trên web |
+
+Chưa đủ điều kiện thì dùng Custom GPT, Gem, hoặc Codex và Gemini CLI (hai công cụ này không cần nối gì và có đủ tính năng).
+
+### Mức 1: chỉ tra cứu và kiểm tra
+
+Dùng máy chủ công khai, không cần cài, không cần đăng nhập, không ghi nhớ gì:
+
+```
+https://api.alphacolorlab.com/mcp
+```
+
+- ChatGPT: **Plugins** → dấu **+** → **Add custom MCP server** → dán địa chỉ, chọn không xác thực.
+- Gemini: **Settings** → **Connected Apps** → **Custom apps** → dán địa chỉ. Khi hỏi, gõ `@` để chọn ứng dụng.
+
+### Mức 2: dùng bộ nhớ của bạn, có tự học
+
+Máy chủ chạy trên máy của bạn, dữ liệu nằm nguyên ở đó. Ứng dụng nối vào qua một đường hầm HTTPS và phải đăng nhập. Máy phải bật và có mạng trong lúc dùng. Những gì ứng dụng tra ra (kể cả chuỗi menu Sony) sẽ đi qua OpenAI hoặc Google như mọi nội dung bạn gửi cho họ.
+
+1. Mở đường hầm từ một tên miền của bạn về cổng 8765 của máy, ví dụ bằng [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/create-local-tunnel/). Chỉ đường hầm này nhìn thấy máy chủ; máy chủ không mở cổng ra mạng ngoài.
+2. Trong bản clone của repo, chạy (thay bằng tên miền của bạn):
+   ```bash
+   uv run alphaskill serve --login https://kho.ten-mien-cua-ban.com
+   ```
+   Lần đầu, lệnh in ra **khóa đăng nhập** và lưu vào `~/.config/sony-alpha-viet/login.key`. Giữ khóa như mật khẩu: ai có khóa thì đọc và sửa được cả kho.
+3. Trong ứng dụng, thêm máy chủ như ở mức 1 với địa chỉ `https://kho.ten-mien-cua-ban.com/mcp`, chọn OAuth.
+4. Trang đăng nhập hiện ra, dán khóa vào. Chỉ dán khi chính bạn vừa bấm nối.
+5. Dán `system-prompt.md` vào phần hướng dẫn của Project, GPT hoặc Gem để ứng dụng biết quy trình.
+
+Cách hoạt động:
+- Có đủ công cụ ghi nhớ (`record_lesson`, `record_feedback`, `learn`…). ChatGPT hỏi lại trước mỗi lần ghi.
+- Điều đã học được tự đẩy lên repo dữ liệu riêng trong vòng một phút.
+- Không có công cụ đọc file `.xls`, Obsidian hay nạp tài liệu: chúng cần file trên máy, và máy chủ này không mở đường dẫn hay địa chỉ web nào do người gọi đưa.
+- Đăng xuất mọi ứng dụng: xóa `login.key` rồi chạy lại.
+- Ứng dụng bị từ chối khi nối: lệnh in ra tên miền của ứng dụng đó; nếu đúng là của bạn, chạy lại với `--app <tên-miền>`.
+
+> ⚠️ Không đưa `alphaskill serve --http` ra Internet kèm dữ liệu riêng: chế độ đó không có đăng nhập.
 
 ## Giữ các nền tảng đồng bộ
 

@@ -152,8 +152,8 @@ def check(args):
 
 # name: (handler, arguments, help) — the order here is the order of `alphaskill --help`
 COMMANDS = {
-    "serve": (serve, "[--http] [--read-only] [--host H] [--port P]",
-              "MCP server: stdio cho Claude Code / Gemini CLI; --http mở MCP ở /mcp và REST ở /v1/<tool>"),
+    "serve": (serve, "[--http] [--read-only] [--login URL] [--host H] [--port P]",
+              "MCP server cho Claude Code, Codex, Gemini CLI; --http mở /mcp và /v1; --login cho ứng dụng web"),
     "info": (info, "", "thư mục dữ liệu đang dùng và số lượng thuật ngữ, quy tắc, bộ nhớ dịch, ghi chú"),
     "agent": (agent, "[\"yêu cầu\"] [--model M] [--base-url URL] [--allow-write]",
               "agent Llama chạy trên máy (Ollama hoặc Llama API) dùng các tool MCP"),

@@ -463,7 +463,7 @@ def _get_skill_root() -> Path:
 def reference_resource(name: str) -> str:
     """Skill reference files (glossary-vi, writing-style-vi, seo-aio-checklist, etc)."""
     ref_file = _get_skill_root() / "references" / name
-    if ref_file.exists():
+    if Path(name).name == name and ref_file.is_file():  # a name, never a way out of the folder
         return ref_file.read_text(encoding="utf-8")
     return ""
 
@@ -471,7 +471,7 @@ def reference_resource(name: str) -> str:
 def template_resource(name: str) -> str:
     """Skill templates (blog-post-template, faq-schema)."""
     tpl_file = _get_skill_root() / "templates" / name
-    if tpl_file.exists():
+    if Path(name).name == name and tpl_file.is_file():  # a name, never a way out of the folder
         return tpl_file.read_text(encoding="utf-8")
     return ""
 
@@ -652,12 +652,13 @@ def add_knowledge(note: str, text: str, section: str = "Câu hỏi học viên h
     return {**res, **({"answered_questions": answered} if answered else {})}
 
 
-PUBLIC = False  # set by make_public(): callers' file paths are never read or written
+PUBLIC = False  # set by make_public(): nothing of the user is shown or recorded
+OWN_FILES = True  # off when the caller may be elsewhere (make_public, private.make_private): file paths in arguments are never read or written
 
 
 def _md_source(source: str) -> tuple[str, Path | None]:
     """Markdown text, or a path to a .md file (relative paths resolve against the Obsidian vault folder)."""
-    if not PUBLIC and "\n" not in source and len(source) < 500:
+    if OWN_FILES and "\n" not in source and len(source) < 500:
         for cand in (Path(source).expanduser(), *([obsidian.vault_dir() / source] if obsidian._cfg().get("vault") else [])):
             if cand.is_file():
                 return cand.read_text(encoding="utf-8"), cand
@@ -685,7 +686,7 @@ def colorlab_html(source: str, out: str = "", fragment: bool = False) -> dict:
     text, path = _md_source(source)
     r = colorlab.md_to_article(text)
     html = render_article(r["article"], standalone=not fragment)
-    target = None if PUBLIC else Path(out).expanduser() if out else (path.with_name(r["article"]["id"] + (".fragment" if fragment else "") + ".html") if path else None)
+    target = None if not OWN_FILES else Path(out).expanduser() if out else (path.with_name(r["article"]["id"] + (".fragment" if fragment else "") + ".html") if path else None)
     if target is None:
         return {"html": html, "problems": r["problems"], "notes": r["notes"]}
     target.write_text(html, encoding="utf-8")
@@ -723,8 +724,8 @@ def make_public() -> None:
     """Mode for a server open to the Internet: drop write tools, never touch callers' file paths,
     never fetch URLs taken from callers' text (citation_checker then reports tiers only)."""
     import os
-    global PUBLIC
-    PUBLIC = True
+    global PUBLIC, OWN_FILES
+    PUBLIC, OWN_FILES = True, False
     os.environ["SONY_VN_NO_NET"] = "1"
     for name in WRITE_TOOLS:
         mcp._tool_manager._tools.pop(name, None)
@@ -747,7 +748,12 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--read-only", action="store_true", help="tắt các tool ghi dữ liệu và đọc/ghi file (nên bật khi mở ra Internet)")
+    ap.add_argument("--login", default="", metavar="https://TÊN-MIỀN", help="mở cho ứng dụng ChatGPT, Gemini, Claude với dữ liệu của bạn, có đăng nhập")
+    ap.add_argument("--app", action="append", default=[], metavar="TÊN-MIỀN", help="với --login: cho thêm một ứng dụng được đăng nhập")
     a = ap.parse_args()
+    if a.login:
+        from . import private
+        return private.serve(a.login, a.host, a.port, tuple(a.app))
     if a.read_only:
         make_public()
     elif a.host not in ("127.0.0.1", "localhost", "::1"):
