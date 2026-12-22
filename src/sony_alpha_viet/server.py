@@ -327,7 +327,7 @@ def lookup_prose_term(query: str) -> list[dict]:
 @tool
 def style_lint(text: str) -> dict:
     """Kiểm tra văn phong: cụm AI-sounding, bị động, độ dài câu, "của" lặp, từ đôi, thập phân prose.
-    `repeated_mistakes`: cách viết người dùng từng sửa nay xuất hiện lại; `lessons`: bài học liên quan."""
+    `repeated_mistakes`: câu người dùng từng sửa nay xuất hiện lại, hoặc cách thay từ họ đã sửa ở ít nhất 2 câu khác nhau; `lessons`: bài học liên quan."""
     return _add_lessons(blog.style_lint(text), text)
 
 

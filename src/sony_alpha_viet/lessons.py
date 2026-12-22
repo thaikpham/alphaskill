@@ -144,15 +144,28 @@ def menu(store, en: str, limit: int = 2) -> list[dict]:
 
 
 def repeats(text: str, *modes: str, limit: int = 5) -> list[dict]:
-    """Wording the user already corrected that is back in this draft."""
-    lines, out = core.nfc(text).splitlines(), []
+    """Wording the user already corrected that is back in this draft: a corrected sentence that returns whole, or the same replacement made in
+    two different sentences. One edit does not condemn the words in it ("khả năng" is fine elsewhere); that lesson is only shown as a lesson."""
+    lines, words = core.nfc(text).splitlines(), set(knowledge.content_words(text))
+    whole, pairs = [], {}
     for r in active(*modes):
+        if not set(knowledge.content_words(r["topic"])) <= words:  # holds for another model, term or note
+            continue
+        for s in re.split(r"(?<=[.!?:])\s+", r["before"]):
+            s = s.strip(" .,;:!?\"“”'")
+            if len(s.split()) >= 4 and not s.endswith("…") and knowledge.fold(s) not in knowledge.fold(r["after"]):
+                whole.append((s, r["after"], r, 1))
         for wrong, right in r.get("phrases", []):
-            rx = re.compile(rf"(?<!\w){re.escape(wrong)}(?!\w)", re.I)
-            line = next((n for n, x in enumerate(lines, 1) if rx.search(x)), 0)
-            if line and len(out) < limit:
-                out.append({"lesson": r["id"], "line": line, "found": wrong, "corrected_to": right, **({"why": r["why"]} if r["why"] else {})})
-    return out
+            pairs.setdefault((wrong.lower(), right.lower()), {})[" ".join(re.findall(r"\w+", knowledge.fold(r["before"])))] = r
+    again = [(wrong, right, next(iter(by.values())), len(by)) for (wrong, right), by in pairs.items() if len(by) >= 2]
+    out = []
+    for wrong, right, r, times in whole + again:
+        rx = re.compile(rf"(?<!\w){re.escape(wrong)}(?!\w)", re.I)
+        line = next((n for n, x in enumerate(lines, 1) if rx.search(x)), 0)
+        if line:
+            out.append({"lesson": r["id"], "line": line, "found": _cut(wrong, 200), "corrected_to": _cut(right, 200),
+                        **({"corrected_times": times} if times > 1 else {}), **({"why": r["why"]} if r["why"] else {})})
+    return out[:limit]
 
 
 # ---------------- observations ----------------

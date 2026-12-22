@@ -34,11 +34,35 @@ def test_user_lesson_comes_back_and_flags_the_same_wording(srv):
                           why="nêu số liệu, không khen chung chung", by="user")
     assert r["status"] == "active" and "Câu một" not in r["saved"]["before"]  # only the changed sentence is kept
     assert srv.paa_generator("Sony A7 IV")["lessons"][0]["why"].startswith("nêu số liệu")
-    r = srv.record_lesson("tài liệu", "Bấm nút màu đỏ để ghi hình", "Nhấn nút màu đỏ để quay phim", by="user")
-    lint = srv.style_lint("Đoạn đầu.\nBạn chọn chế độ rồi để ghi hình tiếp.")
-    hit, = lint["repeated_mistakes"]
+    hit, = srv.style_lint("Đoạn đầu.\nMở ra, chiếc máy sở hữu thiết kế ấn tượng!")["repeated_mistakes"]  # the corrected sentence itself
     assert hit["lesson"] == r["saved"]["id"] and hit["line"] == 2
+
+
+def test_one_edit_does_not_condemn_a_common_word(srv):
+    srv.record_lesson("blog", "Máy có khả năng lấy nét rất ấn tượng.", "Máy có tốc độ lấy nét rất nhanh.", "cụ thể", by="user")
+    fine = ("Thân máy có khả năng chống bụi và ẩm.", "Khả năng chống rung 5 trục giúp chụp đêm.")
+    for _ in range(2):
+        for text in fine:
+            assert "repeated_mistakes" not in srv.style_lint(text) and "repeated_mistakes" not in srv.blog_audit(text)
+            assert srv.style_lint(text)["lessons"]  # still there to read
+        srv.record_lesson("blog", "Máy có khả năng lấy nét rất ấn tượng.", "Máy có tốc độ lấy nét rất nhanh.", by="user")  # same sentence again
+
+
+def test_same_replacement_in_two_sentences_is_flagged(srv):
+    srv.record_lesson("tài liệu", "Bấm nút màu đỏ để ghi hình", "Bấm nút màu đỏ để quay phim", by="user")
+    text = "Đoạn đầu.\nBạn chọn chế độ rồi ghi hình tiếp."
+    assert "repeated_mistakes" not in srv.style_lint(text)
+    srv.record_lesson("blog", "Máy ghi hình 4K rất nét", "Máy quay phim 4K rất nét", by="user")
+    for out in (srv.style_lint(text), srv.blog_audit(text)):
+        hit, = out["repeated_mistakes"]
+        assert (hit["line"], hit["found"], hit["corrected_to"], hit["corrected_times"]) == (2, "ghi hình", "quay phim", 2)
     assert "repeated_mistakes" not in srv.style_lint("Bạn chọn chế độ rồi quay phim.")
+
+
+def test_a_lesson_about_one_topic_stays_there(srv):
+    srv.record_lesson("blog", "Máy này hợp với người mới", "Máy này hợp với người đã quen", by="user", topic="A7R V")
+    assert "repeated_mistakes" not in srv.style_lint("ZV-E10: Máy này hợp với người mới.")
+    assert srv.style_lint("A7R V: Máy này hợp với người mới.")["repeated_mistakes"]
 
 
 def test_only_the_user_confirms(srv):

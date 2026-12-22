@@ -84,7 +84,7 @@ Yêu cầu ngắn (dưới ~20 chuỗi menu, một đoạn văn) mà ngữ cản
 Ghi nhận mọi lần sửa, nhưng chỉ điều người dùng đã xác nhận mới dùng lại; thuật ngữ khóa luôn thắng bài học.
 1. **Người dùng sửa** bài viết, tài liệu, câu trả lời hoặc giáo án → `mcp__sony-alpha-viet__record_lesson(mode, before, after, why, by="user")` ngay trong lượt đó. `mode`: document | blog | training | menu. Chuỗi menu cụ thể → `record_feedback`. Chỉ đúng cho một model, thuật ngữ hay note → điền `topic`; quy ước chung → để `topic` trống (và `before` trống nếu không có bản cũ). Không rõ lý do thì để trống `why`, đừng tự nghĩ ra.
 2. **Người khác góp ý hoặc bạn tự rút ra** → `by="reviewer"` / `by="ai"`: bài học nằm chờ, chưa được dùng.
-3. **Làm theo** `lessons` và sửa `repeated_mistakes` mà `paa_generator`, `style_lint`, `blog_audit`, `lookup_prose_term`, `prepare_batch`, `search_knowledge` trả kèm. `often_failed` là tiêu chí blog hay trượt: viết đúng ngay từ bản đầu.
+3. **Làm theo** `lessons` và sửa `repeated_mistakes` mà `paa_generator`, `style_lint`, `blog_audit`, `lookup_prose_term`, `prepare_batch`, `search_knowledge` trả kèm. `repeated_mistakes` là câu từng bị sửa nay quay lại, hoặc cách thay từ đã gặp ở ít nhất 2 câu; đọc câu trong bài trước khi thay, không hợp ngữ cảnh thì giữ. `often_failed` là tiêu chí blog hay trượt: viết đúng ngay từ bản đầu.
 4. **Kho kiến thức không trả lời được** → server tự ghi khi thấy `weak_match`; nếu đã đọc kết quả mà vẫn không có câu trả lời, gọi lại `search_knowledge(câu hỏi, unanswered=True)`.
 5. **Cuối phiên** → `mcp__sony-alpha-viet__review_lessons()`: trình `pending` và câu hỏi chưa có lời giải cho người dùng; chỉ `approve`/`reject` theo điều họ nói; rồi `commit_memory`.
 
