@@ -447,7 +447,7 @@ Chủ thể nét nhờ flash · vệt sáng nằm phía sau theo chiều chuyể
 Số liệu là khi dùng flash Sony.
 
 - [[A9 III]] dùng màn trập toàn cục, nên flash tương thích đồng bộ được ở mọi tốc độ mà không cần HSS. Danh sách đèn tương thích xem trang hỗ trợ Sony.
-- ZV-E10 II: kiểm trên máy và đèn thật xem có dùng HSS được không trước khi hứa với học viên [cần xác minh].
+- **ZV-E10 II không dùng được HSS** (theo Help Guide). Chụp ngoài nắng với máy này, dùng kính lọc ND để giữ tốc độ 1/30s, đặt máy trên chân, hoặc dùng tấm hắt sáng thay flash.
 
 #### Bật HSS trên flash Sony
 - **HVL-F60RM, HVL-F46RM:** nhấn nút **Fn** trên đèn, chọn **HSS** trên màn hình Quick Navi, chọn **ON**.

@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.9.0 — 2026-12-22
-- Kho kiến thức thêm sáu ghi chú đào tạo: Chụp pháo hoa, Chụp dải Ngân Hà, Đồng bộ tốc độ cao HSS, Vệ sinh cảm biến, Chọn ống kính chân dung, Thẻ nhớ quay 4K. Thông số máy lấy từ Sony Help Guide; chỗ chưa kiểm được ghi `[cần xác minh]`.
+- Kho kiến thức thêm sáu ghi chú đào tạo: Chụp pháo hoa, Chụp dải Ngân Hà, Đồng bộ tốc độ cao HSS, Vệ sinh cảm biến, Chọn ống kính chân dung, Thẻ nhớ quay 4K. Thông số máy lấy từ Sony Help Guide.
 
 ## 1.8.1 — 2026-12-22
 - `blog_audit` không còn cho 100 điểm khi bài có lỗi nặng. Bốn lỗi sau chặn mức Đạt:

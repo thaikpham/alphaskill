@@ -2,7 +2,7 @@
 title: Đồng bộ tốc độ cao HSS
 aliases: [HSS, High-speed Sync, high-speed sync, đèn flash tốc độ cao, tốc độ đồng bộ flash, flash sync speed, X-sync, flash ngoài trời nắng, ảnh flash bị đen một dải, ảnh flash bị sọc đen]
 level: nâng cao
-sources: [Sony Help Guide HVL-F60RM và HVL-F46RM – High-speed sync photography, Sony Help Guide ILCE-7CM2 – Shutter Type; Using flash; Specifications, Sony Help Guide ILCE-7M4; ILCE-6400; ZV-E10 và ILCE-9M3 – Specifications, Sony – thông số ZV-E10M2]
+sources: [Sony Help Guide HVL-F60RM và HVL-F46RM – High-speed sync photography, Sony Help Guide ILCE-7CM2 – Shutter Type; Using flash; Specifications, Sony Help Guide ILCE-7M4; ILCE-6400; ZV-E10 và ILCE-9M3 – Specifications, Sony Help Guide ZV-E10M2 – Using flash; Specifications]
 menu: ["Flash Mode → Chế độ đèn flash", "Fill-flash → Đèn flash cưỡng bức", "External Flash Set. → Cài đặt flash ngoài", "Shutter Type → Loại màn trập", "Flash Comp. → Bù flash"]
 tags: [sony-alpha-viet/kien-thuc]
 ---
@@ -28,7 +28,7 @@ tags: [sony-alpha-viet/kien-thuc]
 Số liệu là khi dùng flash Sony.
 
 - [[A9 III]] dùng màn trập toàn cục, nên flash tương thích đồng bộ được ở mọi tốc độ mà không cần HSS. Danh sách đèn tương thích xem trang hỗ trợ Sony.
-- ZV-E10 II: kiểm trên máy và đèn thật xem có dùng HSS được không trước khi hứa với học viên [cần xác minh].
+- **ZV-E10 II không dùng được HSS** (theo Help Guide). Chụp ngoài nắng với máy này, dùng kính lọc ND để giữ tốc độ 1/30s, đặt máy trên chân, hoặc dùng tấm hắt sáng thay flash.
 
 ## Bật HSS trên flash Sony
 - **HVL-F60RM, HVL-F46RM:** nhấn nút **Fn** trên đèn, chọn **HSS** trên màn hình Quick Navi, chọn **ON**.
