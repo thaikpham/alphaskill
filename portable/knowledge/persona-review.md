@@ -109,7 +109,7 @@ Mỗi persona là một **sub-agent riêng**, nhận brief trong `templates/pers
    - Áp bản sửa cho mọi dòng của cặp.
    - Chạy engine check. Viết AV mới cho các dòng đổi.
    - Ghi lại cả bộ file theo bước 7.
-4. Người dùng duyệt thì cập nhật bộ nhớ (`remember_translation(..., tm_id=S#)` hoặc cập nhật hàng loạt TM kèm trạng thái mới) và commit repo dữ liệu. Sau đó mới chốt gửi Sony.
+4. Người dùng duyệt thì cập nhật bộ nhớ (`remember_translation(..., tm_id=S#, approved=True)` hoặc cập nhật hàng loạt TM kèm trạng thái mới) và commit repo dữ liệu. Sau đó mới chốt gửi Sony.
 
 ### 9. Báo cáo cho người dùng
 - Số liệu từng vòng: số mục phản đối; số mục đổi, giữ, giao trọng tài.
