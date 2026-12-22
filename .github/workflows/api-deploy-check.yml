@@ -1,7 +1,7 @@
-name: ColorLab revalidate
+name: API deploy check
 
-# After a knowledge publish lands on main, wait until api.alphacolorlab.com
-# serves it, then tell www.alphacolorlab.com to drop its /learn cache.
+# After a knowledge publish lands on main, check that api.alphacolorlab.com serves it.
+# www.alphacolorlab.com is not involved: it ships its own copy (scripts/import-knowledge.ts in that repo).
 on:
   push:
     branches: [ main ]
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  revalidate:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,10 +23,3 @@ jobs:
             echo "api: $REMOTE, repo: $LOCAL"; sleep 15
           done
           echo "api did not reach $LOCAL in 5 min"; exit 1
-
-      - name: Revalidate www.alphacolorlab.com/learn
-        env:
-          SECRET: ${{ secrets.COLORLAB_REVALIDATE_SECRET }}
-        run: |
-          test -n "$SECRET" || { echo "COLORLAB_REVALIDATE_SECRET is not set"; exit 1; }
-          curl -fsS -X POST -H "x-alphaskill-secret: $SECRET" https://www.alphacolorlab.com/api/revalidate/alphaskill
