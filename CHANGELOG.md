@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0 — 2026-12-22
+- Tổng kết hằng tuần (giai đoạn 5), không gọi model:
+  - `alphaskill tidy`: gộp bài học trùng, bỏ bài cũ, bài trái với bài mới hơn và bài chờ duyệt quá lâu. Mặc định chỉ xem trước; không xóa bài nào.
+  - `data-workflow/tidy-lessons.yml`: workflow mẫu cho repo dữ liệu riêng, mỗi tuần mở một PR để duyệt.
+  - `alphaskill share`: ghi bài học ra file để người dùng tự gửi, không kèm chuỗi menu; `--import` nhận file của người khác vào hàng chờ duyệt.
+
 ## 1.9.0 — 2026-12-22
 - Kho kiến thức thêm sáu ghi chú đào tạo: Chụp pháo hoa, Chụp dải Ngân Hà, Đồng bộ tốc độ cao HSS, Vệ sinh cảm biến, Chọn ống kính chân dung, Thẻ nhớ quay 4K. Thông số máy lấy từ Sony Help Guide.
 

@@ -87,7 +87,7 @@ Ghi nhận mọi lần sửa, nhưng chỉ điều người dùng đã xác nh�
 2. **Người khác góp ý hoặc bạn tự rút ra** → `by="reviewer"` / `by="ai"`: bài học nằm chờ, chưa được dùng.
 3. **Làm theo** `lessons` và sửa `repeated_mistakes` mà `paa_generator`, `style_lint`, `blog_audit`, `lookup_prose_term`, `prepare_batch`, `search_knowledge` trả kèm (danh sách đầy đủ: `get_guidelines(section="lessons")`, đọc trước khi viết). `repeated_mistakes` là câu từng bị sửa nay quay lại, hoặc cách thay từ đã gặp ở ít nhất 2 câu; đọc câu trong bài trước khi thay, không hợp ngữ cảnh thì giữ. `often_failed` là tiêu chí blog hay trượt: viết đúng ngay từ bản đầu.
 4. **Kho kiến thức không trả lời được** → server tự ghi khi thấy `weak_match`; nếu đã đọc kết quả mà vẫn không có câu trả lời, gọi lại `search_knowledge(câu hỏi, unanswered=True)`.
-5. **Cuối phiên** → `mcp__sony-alpha-viet__review_lessons()`: trình `pending` và câu hỏi chưa có lời giải cho người dùng; chỉ `approve`/`reject` theo điều họ nói; rồi `commit_memory`.
+5. **Cuối phiên** → `mcp__sony-alpha-viet__review_lessons()`: trình `pending` và câu hỏi chưa có lời giải cho người dùng; chỉ `approve`/`reject` theo điều họ nói; rồi `commit_memory`. Họ bảo "giữ bài học <mã>" (từ PR dọn bài hằng tuần) → `approve=[mã]`.
 
 ## Obsidian (khi người dùng đã cấu hình vault)
 Vault đặt trong `~/.config/sony-alpha-viet/config.json` (`"vault"`, `"vault_folder"`). Mọi thứ nằm trong `<vault>/<vault_folder>/`, theo cây đánh số: `1 Kiến thức/` · `2 Giáo án/` · `3 Thuật ngữ/` · `4 Dịch menu/` · `5 Tài liệu Sony/` · `6 Blog/` · `9 Skill/` (bản sao chỉ đọc). Export tự chuyển note từ bố cục cũ sang cây mới. Không có vault thì bỏ qua mục này.

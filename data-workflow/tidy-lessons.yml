@@ -1,0 +1,62 @@
+name: Dọn bài học hằng tuần
+
+# Copy to .github/workflows/ of the PRIVATE data repo (alphaskill-data). Needs, in that repo:
+# Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+# No model call, no secret; nothing leaves the data repo.
+on:
+  schedule:
+    - cron: '17 1 * * 1' # Monday 08:17 in Vietnam
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: tidy-lessons
+
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SONY_VN_DATA: ${{ github.workspace }}/data
+      SONY_VN_SYNC: '0'
+      BRANCH: tidy/lessons
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: data }
+      - uses: actions/checkout@v4
+        with: { repository: thaikpham/alphaskill, path: skill, persist-credentials: false }
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Plan
+        run: |
+          cd skill
+          uv run --no-dev -q alphaskill tidy --apply --report "$RUNNER_TEMP/body.md" > /dev/null
+
+      - name: Open or refresh the pull request
+        working-directory: data
+        run: |
+          git add -- lessons.jsonl 2>/dev/null || true
+          open=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if git diff --cached --quiet; then
+            echo "Không có bài học nào cần dọn."
+            [ -z "$open" ] || gh pr close "$open" --comment "Không còn gì để dọn."
+            exit 0
+          fi
+          mark=$(grep -o 'tidy:[0-9a-f]*' "$RUNNER_TEMP/body.md" | tail -1)
+          if gh pr list --head "$BRANCH" --state closed --limit 100 --json body,mergedAt \
+               --jq '.[] | select(.mergedAt == null) | .body' | grep -qF "$mark"; then
+            echo "Bạn đã đóng đúng đề xuất này, không mở lại."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Dọn bài học: gộp bài trùng, bỏ bài cũ"
+          git push -q --force origin "HEAD:refs/heads/$BRANCH" # this branch belongs to this job only
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base "${{ github.ref_name }}" --head "$BRANCH" --title "Dọn bài học hằng tuần" --body-file "$RUNNER_TEMP/body.md"
+          fi
