@@ -99,25 +99,26 @@ Defaults to Ollama `llama3.2:3b` with a small read/check tool set. `--base-url` 
 2. **Four-persona cross-check before delivery.** Menu translation runs four reviewer personas as sub-agents (Sony Vietnam product specialist, photo-media editor, long-time Alpha user, multi-brand photographer). Changes need 3 of 4 votes; locked terms and user-approved memory win. Workflow and prompts: [`persona-review.md`](skills/sony-alpha-viet/references/persona-review.md), [`templates/persona-review/`](skills/sony-alpha-viet/templates/persona-review/).
 3. **Human review on unique pairs only.** `alphaskill review-pairs` turns thousands of rows into one sheet a team can edit, plus a mapping from each pair to its rows, so the team's edits can be applied back to every file.
 4. **Every approved fix is reused.** `record_term`, `remember_translation`, `ban_term` and `keep_english` store decisions; `learn` turns repeated corrections into replacement rules; `commit_memory` commits the data folder to git so every change has history; `consistency_report` lists strings that drifted into several translations.
-5. **One rule set for a whole team.** The same skill and data drive Claude Code, Gemini CLI, the API, chat bundles and Obsidian. `alphaskill publish` moves vault edits into the data folder, exports the public subset and ships it to the API.
+5. **Corrections stick in every mode.** `record_lesson` keeps what you changed in posts, documents and lessons, with the reason; confirmed lessons come back with later lookups and audits, and a corrected sentence, or a replacement you made in two different sentences, is flagged when it reappears. The server also logs questions the notes could not answer and checklist items first drafts keep missing; `review_lessons` shows both. In Claude Code a Stop hook reminds the assistant once if you corrected something and nothing was saved (`SONY_VN_REMIND=0` turns it off).
+6. **One rule set for a whole team.** The same skill and data drive Claude Code, Gemini CLI, the API, chat bundles and Obsidian. `alphaskill publish` moves vault edits into the data folder, exports the public subset and ships it to the API.
 
 Blog teams get the same leverage: `blog_audit` scores a draft on all 40 checklist items in one read-only call, so it can gate posts in a CMS or CI; `colorlab_article`, `colorlab_html` and `colorlab_pack` turn a Markdown post into an Alpha ColorLab page or content pack.
 
-## MCP tools (47)
+## MCP tools (49)
 
 | Area | Tools |
 |---|---|
 | Data, guidelines | `data_info`, `get_guidelines` |
 | Menu translation | `lookup_term`, `search_memory`, `prepare_batch`, `check_translation`, `check_fit`, `suggest_short`, `consistency_report` |
 | Sony `.xls` files | `xls_read`, `xls_review`, `xls_write`, `xls_apply_agreed` |
-| Memory and learning | `record_term`, `record_feedback`, `remember_translation`, `ban_term`, `keep_english`, `learn`, `review_memory`, `disable_rule`, `commit_memory` |
+| Memory and learning | `record_term`, `record_feedback`, `record_lesson`, `review_lessons`, `remember_translation`, `ban_term`, `keep_english`, `learn`, `review_memory`, `disable_rule`, `commit_memory` |
 | Sony documents | `lookup_prose_term`, `ingest_docs`, `ingest_helpguide`, `search_docs`, `docs_term_report` |
 | Blog SEO + AIO | `slugify`, `count_words`, `style_lint`, `seo_audit`, `aio_audit`, `paa_generator`, `citation_checker`, `freshness_check`, `brand_voice_checker`, `blog_audit`, `faq_schema` |
 | Alpha ColorLab publishing | `colorlab_article`, `colorlab_html`, `colorlab_pack` |
 | Trainer knowledge | `search_knowledge`, `get_knowledge`, `add_knowledge` |
 | Obsidian | `obsidian_export`, `obsidian_import`, `obsidian_audit_note` |
 
-19 tools write data or touch local files. They are removed with `--read-only`, on any non-loopback host, and on the public API, which leaves 28.
+21 tools write data or touch local files. They are removed with `--read-only`, on any non-loopback host, and on the public API, which leaves 28.
 
 - `check_translation`: leftover English, banned words, clipped abbreviations, `${v1}` variables and `<cE660>` icons, consistency with memory, and on-screen width measured with font metrics (Liberation Sans by default, `SONY_VN_FONT` to override). Width is an estimate; Sony's own tool has the final say.
 - `ingest_docs` loads Sony Vietnamese PDFs/DOCX, converts legacy VNI fonts to Unicode and drops duplicates; `ingest_helpguide` loads an English Help Guide from its index URL. `search_docs` then shows how Sony itself phrased something.
@@ -127,7 +128,7 @@ Blog teams get the same leverage: `blog_audit` scores a draft on all 40 checklis
 | Data | Where | Public |
 |---|---|---|
 | Glossary, rules, exceptions, keep-English list, published knowledge notes | `data-sample/` | Yes |
-| Translation memory, ingested Sony documents, project archives | private repo `alphaskill-data` | No |
+| Translation memory, lessons, logged questions, ingested Sony documents, project archives | private repo `alphaskill-data` | No |
 
 The two are split because translation memory and Sony documents come from Sony's own material and cannot be published. `alphaskill export` builds `data-sample/` from the private folder: it empties the translation memory and drops every Sony string ID (S-number).
 

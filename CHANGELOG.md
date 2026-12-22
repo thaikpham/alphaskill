@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 — 2026-12-22
+- Tự ghi nhận ở cả 4 chế độ (giai đoạn 3):
+  - Tool `record_lesson` lưu bản trước, bản sau, lý do, ai sửa. Chỉ điều người dùng xác nhận mới được dùng lại; góp ý của người khác, điều AI tự rút ra và bài học trúng từ cấm nằm chờ. `review_lessons` để duyệt, bỏ và xem những gì hệ thống tự ghi.
+  - Server tự ghi câu hỏi kho kiến thức chưa trả lời được, tiêu chí blog mà bản đầu hay trượt, quy tắc bị sửa ngược.
+  - `prepare_batch`, `lookup_prose_term`, `style_lint`, `blog_audit`, `paa_generator`, `search_knowledge` trả kèm vài bài học liên quan; `repeated_mistakes` chỉ ra câu từng bị sửa nay quay lại, hoặc cách thay từ đã sửa ở ít nhất 2 câu khác nhau (một lần sửa không làm từ đó thành lỗi ở bài khác).
+  - Hook `Stop` nhắc AI một lần khi người dùng vừa sửa mà chưa có gì được ghi. Tắt bằng `SONY_VN_REMIND=0`.
+  - Dữ liệu mới (`lessons.jsonl`, `observations.jsonl`) nằm trong thư mục dữ liệu riêng, đồng bộ và gộp giữa các máy; không vào bản công khai. Server chạy `--read-only` không còn trả `LEARNING_LOG.md`.
 - Workflow `ColorLab revalidate` đổi thành `API deploy check`: chỉ kiểm API đã có đủ ghi chú. Bỏ bước làm mới `/learn`, vì site không còn endpoint đó và giữ bản ghi chú riêng.
 - API công khai: sau khi deploy, Worker thay container đang chạy bằng image mới ngay ở lượt gọi đầu tiên. Trước đây container cũ chạy tiếp tới khi 15 phút không có truy cập, nên API giữ dữ liệu cũ.
 

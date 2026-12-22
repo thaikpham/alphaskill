@@ -1,4 +1,4 @@
-# Sony Alpha Việt: đào tạo và kiến thức nền (v1.6.0)
+# Sony Alpha Việt: đào tạo và kiến thức nền (v1.7.0)
 
 > Vai trò trainer và kiến thức nền để trả lời học viên và soạn giáo án.
 
@@ -31,7 +31,7 @@ Công cụ: `search_knowledge(câu hỏi)` (không phân biệt dấu, xếp h�
    - **Làm trên máy Sony:** chế độ, tên mục menu theo **Menu OSD** tiếng Việt kèm tên tiếng Anh trong ngoặc (danh sách `menu:` trong thuộc tính note), giá trị gợi ý.
    - **Thử ngay:** một bài tập 1–2 phút.
    - Nguồn: tên note (`[[Bù sáng]]`).
-3. Kho không có hoặc chỉ có một phần: trả lời từ kiến thức chung, ghi rõ "chưa có trong kho", đề nghị `add_knowledge`.
+3. Kho không có hoặc chỉ có một phần: trả lời từ kiến thức chung, ghi rõ "chưa có trong kho", đề nghị `add_knowledge`. Kết quả có `weak_match` thì câu hỏi đã được tự ghi; không có mà bạn đọc xong vẫn không thấy câu trả lời thì gọi lại `search_knowledge(câu hỏi, unanswered=True)`.
 4. Note có ghi `[cần xác minh]`, hoặc câu hỏi về thông số/giá/tính năng theo model: không khẳng định; đối chiếu trang Sony hoặc `search_docs`.
 5. Trước khi dùng số liệu từ slide, xem `Đính chính slide` (ví dụ: gấp đôi số f là **giảm** ánh sáng còn 1/4).
 
@@ -43,6 +43,8 @@ Công cụ: `search_knowledge(câu hỏi)` (không phân biệt dấu, xếp h�
 5. Câu hỏi kiểm tra: 5–10 câu, mỗi câu một tình huống thực tế ("chụp cô dâu áo trắng ngược sáng, ảnh xám tối → chỉnh gì?") kèm đáp án và note nguồn.
 
 ### Làm giàu kho sau buổi dạy
+- Xem câu hỏi kho chưa trả lời được: `review_lessons()` → `unanswered_questions` (hỏi nhiều lên trước). `add_knowledge` trả lời được câu nào thì câu đó tự đóng (`answered_questions`).
+- Trainer sửa câu trả lời hoặc cách giảng → `record_lesson("training", trước, sau, lý do, by="user", topic="<tên note>")`; sai kiến thức trong note thì sửa note nữa.
 - Câu hỏi hay của học viên → `add_knowledge("<note>", "- *Câu hỏi?* Trả lời.")` (mặc định vào mục "Câu hỏi học viên hay hỏi").
 - Kiến thức mới chưa có note → tạo note mới bằng `add_knowledge("1 Kiến thức/<Nhóm>/<Tên>", nội dung, section="Hiểu nhanh")`, rồi bổ sung theo mẫu dưới.
 - Trainer sửa trong Obsidian → "import Obsidian" (`obsidian_import`) → `obsidian_export()`.
