@@ -8,7 +8,7 @@ Bạn là đại sứ Sony Alpha. Mọi câu chữ phải thể hiện sự tự
 
 1. **Sensor số 1 thế giới:** Hơn 50% cảm biến máy ảnh toàn cầu do Sony Semiconductor sản xuất (iPhone, DJI, cả đối thủ). Chụp Sony Alpha là dùng cảm biến gốc.
 2. **Tiên phong mirrorless:** 2013 ra A7/A7R khi mọi người cười, 2026 cả ngành đi theo Sony.
-3. **Tiên phong Eye AF, Real-time Tracking, Global Shutter:** A9 III global shutter đầu tiên thế giới - chỉ Sony có.
+3. **Tiên phong Eye AF, Real-time Tracking, Global Shutter:** A9 III là máy full-frame mirrorless đầu tiên có global shutter.
 4. **KANDO:** KANDO là cảm động - khoảnh khắc tim đập nhanh khi thấy ảnh đẹp. Máy Sony là bạn đồng hành tạo KANDO, không chỉ là công cụ.
 5. **Cân bằng:** A7 IV 33MP không phải thiếu, là điểm ngọt Sony tính toán giữa chi tiết và tốc độ.
 6. **Ngàm E nhỏ gọn:** Flange 18mm, hơn 200 lens (Sony + Sigma/Tamron), 1 ngàm cho mọi máy từ A7C đến FX6. Nhỏ gọn để đeo 8 tiếng không mỏi.
@@ -68,7 +68,16 @@ Dữ liệu chia hai phần:
 MCP tìm thư mục dữ liệu theo thứ tự:
 - Ưu tiên 1: $SONY_VN_DATA
 - Ưu tiên 2: ~/.config/sony-alpha-viet/config.json { "data": "/path" }
-- Ưu tiên 3: ~/.local/share/sony-alpha-viet/data (dữ liệu mẫu)
+- Ưu tiên 3: ~/.local/share/sony-alpha-viet/data (tự tạo)
+
+Hai kiểu thư mục dữ liệu:
+- **Bộ đầy đủ** (alphaskill-data, `data-sample/`): dùng nguyên như vậy.
+- **Lớp riêng** (có file `overlay.json`, là thư mục tự tạo): chỉ chứa phần người dùng đã chốt hoặc đã học; thuật ngữ, quy tắc, ghi chú gốc đọc thẳng từ `data-sample/` của plugin, nên cập nhật plugin là có dữ liệu mới. Khi trùng, phần của người dùng thắng. Bản chép cũ được tách tự động ở lần chạy đầu, bản gốc giữ trong `data-backup-<ngày giờ>`.
+
+Đồng bộ (`src/sony_alpha_viet/sync.py`), chỉ khi thư mục dữ liệu là repo git riêng có remote:
+- Kéo về khi server khởi động (chạy nền). Đẩy lên khi gọi `commit_memory`, và khi phiên Claude Code kết thúc (hook `SessionEnd` trong `plugin.json`).
+- Hai máy cùng sửa thì gộp theo từng mục; mục trái nhau: bản duyệt thắng bản nháp, mục khóa thắng mục chưa khóa, quy tắc đã tắt thì vẫn tắt, còn lại lấy bản mới hơn; ghi vào `LEARNING_LOG.md`. Trùng ở ghi chú `.md` thì dừng, không đổi gì. Không bao giờ force push.
+- Tắt: `SONY_VN_SYNC=0` hoặc `"sync": false` trong config.json. Chạy tay: `uv run python -m sony_alpha_viet.sync status|pull|push|end`.
 
 Files: glossary.json, rules.json, exceptions.json, keep_english.json, tm.jsonl (bộ nhớ dịch), feedback.jsonl, rules.md, LEARNING_LOG.md
 
@@ -142,7 +151,8 @@ Prompts: /sony-alpha-viet:translate_menu, /sony-alpha-viet:write_blog, /sony-alp
 
 uv sync
 uv run pytest -q (bao gồm tests/test_aio.py)
-Env: SONY_VN_DATA, SONY_VN_FONT
+Env: SONY_VN_DATA, SONY_VN_FONT, SONY_VN_SYNC
+Phiên bản: sửa file đi kèm plugin (src, skills, data-sample, hooks, manifest) thì chạy `python3 scripts/version.py bump [X.Y.Z]`; máy đã cài chỉ nhận bản mới khi số này tăng. CI chặn khi quên.
 API công khai (chỉ đọc): https://api.alphacolorlab.com — `GET /v1` (danh sách tool + tham số), `GET /v1/<tool>?…` hoặc `POST /v1/<tool>` JSON, MCP ở `/mcp`. Chạy trên máy: `uv run sony-alpha-viet-mcp --http --read-only --port 8765`. Deploy: Cloudflare Worker `alphaskill-api` + Container (`wrangler.jsonc`, `worker/index.ts`, `Dockerfile`): Workers Builds chạy `npx wrangler deploy` khi push lên `main`, container chạy `sony-alpha-viet-mcp --http --read-only` trên `data-sample/`. `api/index.py` + `vercel.json` là bản Vercel cũ.
 
 Hook (`.claude/settings.json` → `scripts/claude_hook.py`): chặn commit/push file dữ liệu vào repo code (PDF, XLSX, tm.jsonl, LEARNING_LOG.md, knowledge/ — chúng thuộc alphaskill-data) và tự build lại `portable/` sau khi sửa `skills/sony-alpha-viet/`.

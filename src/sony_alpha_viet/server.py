@@ -3,17 +3,18 @@ from __future__ import annotations
 
 import functools
 import json
+import threading
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
 from . import core, memory, blog
-from . import obsidian, paths
+from . import obsidian, paths, sync
 from .paths import DATA, ensure_data_dir
 from .core import Store
 
-# Ensure data dir on first run
-ensure_data_dir()
+# Ensure data dir on first run; an old full copy is split into plugin data + own part
+MIGRATION = ensure_data_dir()
 
 mcp = FastMCP("sony-alpha-viet", instructions=(
     "Sony Alpha máy ảnh dịch menu sang tiếng Việt + hỗ trợ viết blog/tài liệu. "
@@ -21,7 +22,8 @@ mcp = FastMCP("sony-alpha-viet", instructions=(
     "**Quy trình A: Menu (OSD)**: get_guidelines → prepare_batch (tra bộ nhớ dịch + thuật ngữ) → dịch "
     "→ check_translation cho từng chuỗi → sửa đến khi ok. "
     "Bản tự dịch: remember_translation (lưu nháp). Khi người dùng duyệt: remember_translation(approved=True) hoặc record_term; "
-    "khi họ sửa: record_feedback. Cuối phiên gọi learn, đưa mục `pending` cho người dùng quyết, rồi commit_memory. "
+    "khi họ sửa: record_feedback. Cuối phiên gọi learn, đưa mục `pending` cho người dùng quyết, rồi commit_memory (lưu và đẩy lên repo dữ liệu riêng; "
+    "trên cloud gọi ngay sau mỗi nhóm mục được chốt; `sync.ok=False` hoặc `sync.conflicts` thì báo người dùng). "
     "Chỉ approved=True hoặc learn(approve=…) khi chính người dùng đã nói đồng ý. "
     "Ngoại lệ: thuật ngữ tiếng Anh (Zoom, Time Code, Preset) mà tiếng Việt không giúp → dùng keep_english. "
     "\n\n"
@@ -32,17 +34,19 @@ mcp = FastMCP("sony-alpha-viet", instructions=(
     "→ brand_voice_checker (bảo vệ Sony, sensor #1, ngàm E, KANDO) → faq_schema (tạo JSON-LD Article+FAQPage). "
     "Nếu MCP không có, thực hiện kiểm tra thủ công từ checklist."))
 store = Store()
+LOCK = threading.RLock()  # a tool call and the background pull never touch the data files at the same time
 
 
 def tool(fn):
     """mcp.tool() that first picks up changes made by other processes, so a stale in-memory copy never overwrites them."""
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
-        store.refresh()
-        try:
-            return fn(*args, **kwargs)
-        finally:
-            store.mark_current()
+        with LOCK:
+            store.refresh()
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                store.mark_current()
     return mcp.tool()(wrapper)
 
 
@@ -57,7 +61,7 @@ def get_guidelines(section: str = "all") -> str:
     """Quy tắc dịch, ngoại lệ giữ tiếng Anh và các thuật ngữ đã khóa. section: all | rules | exceptions | locked_terms | keep_english | learning_log."""
     parts = []
     if section in ("all", "rules"):
-        parts.append((DATA / "rules.md").read_text(encoding="utf-8"))
+        parts.append(paths.data_file(DATA, "rules.md").read_text(encoding="utf-8"))
     if section in ("all", "exceptions"):
         parts.append("## Ngoại lệ giữ nguyên tiếng Anh\n" + json.dumps(store.exceptions, ensure_ascii=False, indent=1))
     if section in ("all", "locked_terms"):
@@ -190,10 +194,15 @@ def disable_rule(rule_id: str, why: str = "") -> dict:
 
 
 @tool
-def commit_memory(message: str = "Cập nhật bộ nhớ dịch") -> dict:
-    """Commit thư mục data/ vào git để mọi thay đổi bộ nhớ có lịch sử và hoàn tác được."""
+def commit_memory(message: str = "Cập nhật bộ nhớ dịch", push: bool = True) -> dict:
+    """Commit thư mục dữ liệu vào git để mọi thay đổi bộ nhớ có lịch sử và hoàn tác được, rồi đẩy lên remote của repo dữ liệu
+    (chỉ khi thư mục dữ liệu là repo riêng có remote; gộp phần máy khác đã đẩy). push=False: chỉ commit. Đọc `sync` để biết đã đẩy chưa."""
     store.save_rules()  # persist hit counters
-    return memory.commit_memory(message)
+    try:
+        return memory.commit_memory(message, push)
+    finally:
+        store.reload()  # the push may have merged another machine's changes into the files
+
 
 
 @tool
@@ -340,6 +349,7 @@ def data_info() -> dict:
     knowledge_notes = knowledge.load(DATA)
     knowledge_count = len(knowledge_notes)
 
+    # own_layer: DATA only holds this user's part, terms and notes come with the plugin
     is_sample = not (DATA / "LEARNING_LOG.md").exists() and len(store.tm) == 0
 
     return {
@@ -350,7 +360,10 @@ def data_info() -> dict:
         "tm_count": tm_count,
         "rules_count": rules_count,
         "keep_english_count": keep_count,
-        "knowledge_count": knowledge_count
+        "knowledge_count": knowledge_count,
+        "own_layer": paths.base_for(DATA) is not None,
+        **({"migrated": MIGRATION} if MIGRATION else {}),
+        **({} if PUBLIC else {"sync": sync.status(DATA)})
     }
 
 
@@ -640,6 +653,8 @@ def main():
     elif a.host not in ("127.0.0.1", "localhost", "::1"):
         print("Cảnh báo: write tools bị vô hiệu hóa trên non-loopback host", file=sys.stderr)
         make_public()
+    if not PUBLIC:
+        sync.start_background_pull(DATA, LOCK)
     if a.http:
         import uvicorn
         from .api import build_app
