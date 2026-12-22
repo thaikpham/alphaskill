@@ -20,8 +20,9 @@ mcp = FastMCP("sony-alpha-viet", instructions=(
     "\n\n"
     "**Quy trình A: Menu (OSD)**: get_guidelines → prepare_batch (tra bộ nhớ dịch + thuật ngữ) → dịch "
     "→ check_translation cho từng chuỗi → sửa đến khi ok. "
-    "Khi người dùng duyệt hoặc sửa: gọi record_term / record_feedback / remember_translation để ghi nhớ; "
-    "cuối phiên gọi learn rồi commit_memory. "
+    "Bản tự dịch: remember_translation (lưu nháp). Khi người dùng duyệt: remember_translation(approved=True) hoặc record_term; "
+    "khi họ sửa: record_feedback. Cuối phiên gọi learn, đưa mục `pending` cho người dùng quyết, rồi commit_memory. "
+    "Chỉ approved=True hoặc learn(approve=…) khi chính người dùng đã nói đồng ý. "
     "Ngoại lệ: thuật ngữ tiếng Anh (Zoom, Time Code, Preset) mà tiếng Việt không giúp → dùng keep_english. "
     "\n\n"
     "**Quy trình B: Blog/Tài liệu (AIO-first 2026)**: lookup_prose_term (tra thuật ngữ chuẩn từ glossary) "
@@ -79,21 +80,25 @@ def lookup_term(text: str, limit: int = 20) -> list[dict]:
 
 @tool
 def search_memory(text: str, limit: int = 5, min_score: float = 0.55) -> list[dict]:
-    """Tìm bản dịch đã duyệt gần giống trong bộ nhớ dịch (8.346 chuỗi ILDC Rev.3 + mọi bản người dùng duyệt sau này)."""
+    """Tìm bản dịch gần giống trong bộ nhớ dịch (8.346 chuỗi ILDC Rev.3 + mọi bản người dùng duyệt sau này).
+    status="ai-draft" là bản AI nháp chưa ai duyệt, chỉ để tham khảo."""
     return core.search_tm(store, text, limit, min_score)
 
 
 @tool
 def prepare_batch(items: list[dict]) -> list[dict]:
     """Chuẩn bị dịch hàng loạt. items: [{id?, en, max_width?, font_w?, font_h?, rows?, linefeed?}].
-    Trả về cho mỗi chuỗi: bản khớp trong bộ nhớ, thuật ngữ liên quan, gợi ý từ quy tắc nếu có bản khớp 100%."""
+    Trả về cho mỗi chuỗi: exact_match (bản khớp 100%, không tính nháp), draft_match (bản AI nháp, cần kiểm lại), bộ nhớ gần giống, thuật ngữ liên quan."""
     out = []
     for it in items:
         en = it["en"]
         tm = core.search_tm(store, en, 3)
         terms = core.lookup_terms(store, en, 12)
-        exact = next((m for m in tm if m["score"] >= 0.999), None)
+        same = [m for m in tm if m["score"] >= 0.999]
+        exact = next((m for m in same if not core.is_draft(m)), None)
+        draft = next((m for m in same if core.is_draft(m)), None)
         out.append({"id": it.get("id"), "en": en, "exact_match": exact["vi"] if exact else None,
+                    "draft_match": draft["vi"] if draft and not exact else None,
                     "memory": tm, "terms": [{"en": g["en"], "vi": g["vi"], "short": g.get("short"), "locked": g.get("locked"), "note": g.get("note")} for g in terms]})
     return out
 
@@ -107,6 +112,8 @@ def check_translation(en: str, vi: str, max_width: int = 0, font_w: int = 0, fon
     fixed = core.apply_rules(store, vi, en, lay) if autofix else {"text": vi, "changed": False, "applied": []}
     res = core.audit(store, en, fixed["text"], lay)
     res.update({"text": fixed["text"], "autofixed": fixed["changed"], "rules_applied": fixed["applied"]})
+    if fixed.get("blocked_by_locked"):
+        res["rules_blocked_by_locked"] = fixed["blocked_by_locked"]
     # Add short_candidates when fit is BORDER/OVER
     if lay and res.get("fit", {}).get("verdict") in ("BORDER", "OVER"):
         res["short_candidates"] = core.suggest_short(store, en, fixed["text"], lay, limit=5)
@@ -143,15 +150,17 @@ def record_term(en: str, vi: str, short: str = "", note: str = "", locked: bool 
 @tool
 def record_feedback(en: str, wrong: str, right: str, reason: str = "", project: str = "", always: bool = False,
                     max_width: int = 0, font_w: int = 0, font_h: int = 0, rows: int = 1, linefeed: str = "Off") -> dict:
-    """Ghi nhớ một lần người dùng sửa bản dịch. Cập nhật bộ nhớ dịch; always=True tự thành quy tắc; các lần sửa lặp lại chờ bạn gọi learn (dry_run=True để xem trước)."""
+    """Ghi nhớ một lần người dùng sửa bản dịch. Lưu thành bản đã duyệt; quy tắc tự học nào làm hỏng bản này thì tự tắt (auto_disabled).
+    always=True (người dùng nói "từ nay / luôn luôn"): lập quy tắc từ chính lần sửa này nếu qua kiểm tra, không thì nằm ở pending."""
     return memory.record_feedback(store, en, wrong, right, reason, project, always, _layout(max_width, font_w, font_h, rows, linefeed))
 
 
 @tool
-def remember_translation(en: str, vi: str, project: str = "", tm_id: str = "") -> dict:
-    """Lưu một cặp EN→VI đã được người dùng duyệt vào bộ nhớ dịch. Chuỗi chỉ khác icon đầu dòng giữ icon của chính nó;
+def remember_translation(en: str, vi: str, project: str = "", tm_id: str = "", approved: bool = False) -> dict:
+    """Lưu một cặp EN→VI vào bộ nhớ dịch. Mặc định là bản AI nháp (ai-draft), không ghi đè bản đã duyệt.
+    approved=True CHỈ khi chính người dùng đã duyệt bản này; duyệt lại cùng nội dung sẽ nâng nháp thành bản duyệt. Chuỗi chỉ khác icon đầu dòng giữ icon của chính nó;
     chuỗi khác token ở giữa không bị đụng. tm_id (S#) để ghi đúng một dòng."""
-    return memory.remember_translation(store, en, vi, project, tm_id=tm_id)
+    return memory.remember_translation(store, en, vi, project, status="user-approved" if approved else core.DRAFT, tm_id=tm_id)
 
 
 @tool
@@ -161,14 +170,16 @@ def ban_term(pattern: str, why: str) -> dict:
 
 
 @tool
-def learn(min_count: int = 2, dry_run: bool = False) -> dict:
-    """Tự cải tiến: biến các lần sửa lặp lại (≥min_count) thành quy tắc thay thế. dry_run=True chỉ xem trước không commit."""
-    return memory.learn(store, min_count, dry_run)
+def learn(min_count: int = 2, dry_run: bool = False, approve: list[str] = None, reject: list[str] = None) -> dict:
+    """Tự cải tiến: cách sửa gặp ở ≥min_count chuỗi tiếng Anh khác nhau (tối thiểu 2) thành quy tắc, giới hạn theo cụm tiếng Anh chung.
+    Quy tắc làm đổi thuật ngữ hoặc bản đã duyệt thì không bật mà nằm ở `pending` kèm lý do, phạm vi, ví dụ. dry_run=True chỉ xem trước.
+    approve / reject: id trong `pending` mà NGƯỜI DÙNG đã quyết; mục trái thuật ngữ khóa không duyệt được."""
+    return memory.learn(store, min_count, dry_run, approve, reject)
 
 
 @tool
 def review_memory() -> dict:
-    """Tự rà soát bộ nhớ: quy tắc học được nhưng chưa dùng, thuật ngữ mâu thuẫn, thuật ngữ khóa dính mẫu bị cấm."""
+    """Tự rà soát bộ nhớ: quy tắc đã học trái bản duyệt hoặc chưa dùng, thuật ngữ mâu thuẫn, thuật ngữ khóa dính mẫu bị cấm. Chỉ báo, không sửa."""
     return memory.review_rules(store)
 
 
@@ -382,8 +393,9 @@ def prompt_translate_menu(model: str = "Claude", source_lang: str = "English", s
 3. Dịch từng chuỗi, sử dụng đề xuất từ `prepare_batch`
 4. Gọi `mcp__sony-alpha-viet__check_translation(en, vi)` để kiểm tra từng bản dịch
 5. Nếu sai, sửa và kiểm tra lại
-6. Khi ok, gọi `mcp__sony-alpha-viet__remember_translation(en, vi)` để lưu
-7. Cuối phiên: `mcp__sony-alpha-viet__learn()` rồi `mcp__sony-alpha-viet__commit_memory()`"""
+6. Khi máy kiểm ok, gọi `mcp__sony-alpha-viet__remember_translation(en, vi)` để lưu **bản nháp** (chưa phải bản duyệt)
+7. Trình bảng cho người dùng. Họ duyệt chuỗi nào → `remember_translation(en, vi, approved=True)`; họ sửa → `record_feedback(en, wrong, right)`. Không tự đặt approved=True
+8. Cuối phiên: `mcp__sony-alpha-viet__learn()`; đưa các mục `pending` cho người dùng quyết (`learn(approve=[id])` / `learn(reject=[id])`), rồi `mcp__sony-alpha-viet__commit_memory()`"""
 
 @mcp.prompt("write_blog")
 def prompt_write_blog(topic: str = "", primary_keyword: str = "", audience: str = "",
