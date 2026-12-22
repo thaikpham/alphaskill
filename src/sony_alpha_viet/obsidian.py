@@ -125,6 +125,8 @@ def consistency_report(store: core.Store, limit: int = 200) -> list[dict]:
     """Same English source translated differently in the translation memory (icons ignored), biggest groups first."""
     groups = defaultdict(lambda: defaultdict(list))
     for t in store.tm:
+        if core.is_draft(t):  # not reviewed yet: no decision to be consistent with
+            continue
         vi = re.sub(r"\s+", " ", core.TOKEN_RE.sub("", t["vi"])).strip()  # icons/variables anywhere don't count
         groups[core._key(t["en"])][vi].append((t.get("id", ""), str(t.get("maxW") or "")))
     out = []
@@ -169,7 +171,7 @@ def export(store: core.Store) -> dict:
                 skipped.append(g["en"])  # pending user edit → import first
                 continue
         rx = re.compile(r"(?<![a-z])" + re.escape(g["en"].lower()) + r"(?![a-z])")
-        examples = [t for t in store.tm if rx.search(t["en"].lower())][:6]
+        examples = [t for t in store.tm if not core.is_draft(t) and rx.search(t["en"].lower())][:6]
         related = [o for o in terms if o is not g and (g["en"].lower() in o["en"].lower() or o["en"].lower() in g["en"].lower())][:10]
         body = [f"# {g['en']} → {g['vi']}", ""]
         if g.get("note"):

@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import datetime as _dt
 import difflib
+import hashlib
 import re
-import subprocess
-from collections import Counter
+import uuid
 
-from .core import DATA, ICON_PREFIX_RE, TOKEN_RE, Store, _append, _key, nfc
+from . import learning, sync
+from .core import (DATA, DRAFT, ICON_PREFIX_RE, TOKEN_RE, Store, _append, _key, effective_layout, fit, is_approved, is_draft, nfc,
+                   rule_in_scope, substitute)
 
 LOG = DATA / "LEARNING_LOG.md"
 
@@ -47,23 +49,32 @@ def ban_term(store: Store, pattern: str, why: str) -> dict:
     return {"banned": pattern}
 
 
-def remember_translation(store: Store, en: str, vi: str, project: str = "", layout: dict | None = None, status: str = "user-approved",
+def remember_translation(store: Store, en: str, vi: str, project: str = "", layout: dict | None = None, status: str = DRAFT,
                          tm_id: str = "") -> dict:
-    """Store an approved EN→VI pair. Rows with exactly this EN get the new text. Rows that differ only by the leading icon
-    follow along (keeping their own icon) only if they were in sync with the target before — a row shortened separately
-    for another layout is left alone. Rows whose tokens differ elsewhere are never touched. tm_id targets one row only."""
+    """Store an EN→VI pair, as an AI draft unless status says the user approved it. Rows with exactly this EN get the new text.
+    Rows that differ only by the leading icon follow along (keeping their own icon) only if they were in sync with the target before —
+    a row shortened separately for another layout is left alone. Rows whose tokens differ elsewhere are never touched.
+    tm_id targets one row only. A draft only ever replaces drafts; approving a draft promotes it even when the text is the same."""
     vi = nfc(vi)
+    draft = status == DRAFT
     core_vi = ICON_PREFIX_RE.match(vi).group(2)
     core_en = ICON_PREFIX_RE.match(en).group(2)
     norm = lambda s: re.sub(r"\s+", " ", s).strip()
-    rows = [i for i in store.tm_by_en.get(_key(en), []) if not project or store.tm[i].get("project") == project]
+    mine = lambda e: not project or e.get("project") == project or (not draft and is_draft(e))  # approval settles drafts of any project
+    rows = [i for i in store.tm_by_en.get(_key(en), []) if mine(store.tm[i])]
     exact = [i for i in rows if norm(store.tm[i]["en"]) == norm(en) and (not tm_id or store.tm[i].get("id") == tm_id)]
     if tm_id and not exact:
         exact = [i for i in rows if store.tm[i].get("id") == tm_id]
+    reviewed = [store.tm[i] for i in exact if not is_draft(store.tm[i])]
+    if draft and reviewed:
+        return {"stored": False, "status": status, "why": "đã có bản không phải nháp cho chuỗi này; bản nháp không ghi đè",
+                "existing": [{"id": e.get("id"), "vi": e["vi"], "status": e.get("status")} for e in reviewed]}
     synced = {norm(ICON_PREFIX_RE.match(store.tm[i]["vi"]).group(2)) for i in exact}
-    replaced, kept, skipped = 0, [], []
+    replaced, promoted, kept, skipped = 0, 0, [], []
     for i in rows:
         e = store.tm[i]
+        if draft and not is_draft(e):
+            continue
         e_pre, e_core = ICON_PREFIX_RE.match(e["en"]).groups()
         if i in exact:
             new_vi = vi if norm(e["en"]) == norm(en) else e_pre + core_vi
@@ -77,14 +88,20 @@ def remember_translation(store: Store, en: str, vi: str, project: str = "", layo
         else:
             skipped.append(e.get("id"))
             continue
-        if e["vi"] != new_vi:
-            e["vi"], e["status"], e["updated"] = new_vi, status, _now(); replaced += 1
+        changed, upgrade = e["vi"] != new_vi, not draft and not is_approved(e)
+        if changed or upgrade:
+            if is_draft(e) and project:
+                e["project"] = project
+            e["vi"], e["status"], e["updated"] = new_vi, status, _now()
+            replaced += changed
+            promoted += upgrade
     if not exact and not tm_id:
-        rec = {"id": f"u{len(store.tm)}", "en": en, "vi": vi, "project": project, "status": status, "added": _now()}
+        rec = {"id": f"u{uuid.uuid4().hex[:10]}", "en": en, "vi": vi, "project": project, "status": status, "added": _now()}
         rec.update(layout or {})
         store.tm.append(rec)
     store.save_tm(); store._index()
-    return {"stored": True, "replaced": replaced, "kept_own_translation": kept, "skipped_token_mismatch": skipped}
+    return {"stored": bool(exact) or not tm_id, "status": status, "replaced": replaced, "promoted": promoted,
+            "kept_own_translation": kept, "skipped_token_mismatch": skipped}
 
 
 def keep_english(store: Store, term: str, vi_variants: dict, en_pattern: str = "", why: str = "", apply: bool = False) -> dict:
@@ -250,10 +267,10 @@ def _phrase_diffs(wrong: str, right: str):
 
 def record_feedback(store: Store, en: str, wrong: str, right: str, reason: str = "", project: str = "",
                     always: bool = False, layout: dict | None = None) -> dict:
-    """Log a user correction, update translation memory, and optionally promote phrase-level rules.
+    """Log a user correction and store it as the approved translation. A learned rule that would undo the correction is switched off.
 
-    When always=True: immediately call learn(min_count=1) to promote corrections as rules.
-    Otherwise: record feedback but don't auto-promote; call learn() explicitly to review."""
+    always=True: also try to make a rule out of THIS correction (other logged corrections are left alone); it still has to pass
+    the checks in learning.py. Otherwise call learn() to look for repeated corrections."""
     wrong, right = nfc(wrong), nfc(right)
     pairs, drops = _phrase_diffs(wrong, right)
 
@@ -272,79 +289,119 @@ def record_feedback(store: Store, en: str, wrong: str, right: str, reason: str =
           "always": always, "phrases": pairs, "drops": drops}
     _append("feedback.jsonl", fb)
     store.feedback.append(fb)
-    remember_translation(store, en, right, project, layout)
+    remember_translation(store, en, right, project, layout, status="user-approved")
     _log(f"Sửa: `{wrong}` → `{right}`" + (f" - {reason}" if reason else ""))
-    promoted = learn(store, min_count=1)["promoted"] if always and (pairs or drops) else []
+    disabled, builtin = _disable_contradicted(store, en, right, layout)
+    promoted, pending = [], []
+    if always and (pairs or drops):
+        sigs = {f"{w}→{r}" for w, r in pairs} | {f"{d['deleted']} {d['following']}→{d['following']}" for d in drops}
+        ready, pending = learning.propose(store, only=sigs)
+        promoted = [_activate(store, c) for c in ready]
+        if promoted:
+            store.save_rules(); store._index()
     return {
         "logged": True,
         "phrase_candidates": pairs,
         "promoted_now": promoted,
+        "pending": [learning.public_view(c) for c in pending],
+        "auto_disabled": disabled,
+        "builtin_rules_conflict": builtin,
         "keep_english_candidates": keep_english_candidates
     }
 
 
-def learn(store: Store, min_count: int = 2, dry_run: bool = False) -> dict:
-    """Promote corrections seen >= min_count times (or marked always) into substitution rules."""
-    cnt = Counter()
-    always = set()
-    for fb in store.feedback:
-        for w, r in fb.get("phrases", []):
-            cnt[(w, r)] += 1
-            if fb.get("always"):
-                always.add((w, r))
-    existing = {(s.get("learned_from") or "") for s in store.rules["substitutions"]}
-    conflicts = Counter(w for (w, _r) in cnt)
-    promoted, skipped = [], []
-    for (w, r), n in cnt.most_common():
-        if n < min_count and (w, r) not in always:
+def _disable_contradicted(store: Store, en: str, right: str, layout: dict | None = None) -> tuple[list[dict], list[dict]]:
+    """Rules that would rewrite what the user just corrected. Learned ones are switched off; built-in ones are only reported."""
+    disabled, builtin = [], []
+    over = bool(layout) and fit(right, **effective_layout(en, layout))["verdict"] == "OVER"
+    for s, rx in store._compiled:
+        if not rule_in_scope(s, en):
             continue
-        sig = f"{w}→{r}"
-        if sig in existing:
+        if s.get("source") == "learned":  # "Màn trập→…" also contradicts "Loại màn trập": the same words, only not at the start
+            rx = re.compile(rx.pattern, re.IGNORECASE)
+        out = substitute(rx, s["replace"], right)
+        if out == right and over and s.get("fallback"):
+            out = substitute(rx, s["fallback"], right)
+        if out.lower() == right.lower():
             continue
-        rivals = [rr for (ww, rr) in cnt if ww == w and rr != r]
-        if conflicts[w] > 1 and rivals and cnt[(w, r)] <= max(cnt[(w, rr)] for rr in rivals):
-            skipped.append({"phrase": w, "reason": "mâu thuẫn giữa các lần sửa", "variants": [r] + rivals})
+        hit = {"id": s["id"], "rule": s.get("learned_from") or f"{s['pattern']} → {s['replace']}", "would_give": out}
+        if s.get("source") != "learned":
+            builtin.append(hit)
             continue
-        rule = {"id": f"L{len(store.rules['substitutions']):03d}", "pattern": r"(?<!\w)" + re.escape(w) + r"(?!\w)", "replace": r,
-                "fallback": None, "source": "learned", "learned_from": sig, "count": n, "hits": 0, "added": _now()}
-        eng = re.findall(r"[A-Za-z]{2,}", r)
-        if eng and not re.search(r"[^\x00-\x7f]", r):  # kept-English phrase: only where the source says it
-            rule["en_requires"] = r"(?i)\b" + r"\s*".join(map(re.escape, eng)) + r"\b"
-        promoted.append(rule)
-        if not dry_run:
-            store.rules["substitutions"].append(rule)
-            _log(f"Tự học quy tắc mới `{w}` → `{r}` (gặp {n} lần)")
-    # Dropped words (width-driven shortening): identity normally, shortened only under width pressure (level-1 fallback)
-    dcnt, dalways = Counter(), set()
-    for fb in store.feedback:
-        for d in fb.get("drops", []):
-            key = (d["deleted"], d["following"])
-            dcnt[key] += 1
-            if fb.get("always"):
-                dalways.add(key)
-    for (deleted, following), n in dcnt.items():
-        if not following or (n < min_count and (deleted, following) not in dalways):
-            continue
-        sig = f"{deleted} {following}→{following}"
-        if sig in existing or any(p.get("learned_from") == sig for p in promoted):
-            continue
-        rule = {"id": f"L{len(store.rules['substitutions']) + len(promoted):03d}",
-                "pattern": r"(?i)(?<!\w)" + re.escape(f"{deleted} {following}") + r"(?!\w)", "replace": r"\g<0>",
-                "fallback": following.lower(), "source": "learned", "learned_from": sig, "note": "chỉ áp khi tràn khung",
-                "count": n, "hits": 0, "added": _now()}
-        promoted.append(rule)
-        if not dry_run:
-            store.rules["substitutions"].append(rule)
-            _log(f"Tự học rút gọn khi tràn: bỏ `{deleted}` trước `{following}`")
-    if promoted and not dry_run:
+        s.update({"disabled": True, "disabled_by": "revert", "disabled_why": "người dùng sửa ngược", "disabled_at": _now()})
+        disabled.append(hit)
+        _log(f"Tự tắt quy tắc {s['id']} `{hit['rule']}`: làm hỏng bản người dùng vừa sửa cho `{en}` (`{right}` → `{out}`)")
+    if disabled:
         store.save_rules(); store._index()
-    return {"promoted": promoted, "skipped": skipped, "pending": [{"phrase": f"{w}→{r}", "count": n} for (w, r), n in cnt.items()
-                                                                   if n < min_count and (w, r) not in always]}
+    return disabled, builtin
+
+
+def _activate(store: Store, c: dict, by_user: bool = False) -> dict:
+    """Append a checked candidate to the rules (caller saves)."""
+    subs = store.rules["substitutions"]
+    # the id comes from the content: two machines that learn the same rule get one rule after a sync, different rules never collide
+    rid = "L" + hashlib.sha1(f"{c['sig']}|{c['rule'].get('en_requires', '')}".encode()).hexdigest()[:8]
+    taken, n = {s["id"] for s in subs}, 1
+    while (uid := rid if n == 1 else f"{rid}-{n}") in taken:
+        n += 1
+    rule = {"id": uid, **c["rule"], "hits": 0, "added": _now(), **({"approved_by_user": True} if by_user else {})}
+    subs.append(rule)
+    _log(f"{'Người dùng duyệt' if by_user else 'Tự học'} quy tắc {rule['id']} `{c['sig']}` (phạm vi: {c['scope']}; {c['strings']} chuỗi)"
+         + (f" - {rule['note']}" if rule.get("note") else ""))
+    return rule
+
+
+def learn(store: Store, min_count: int = 2, dry_run: bool = False, approve: list[str] | None = None, reject: list[str] | None = None) -> dict:
+    """Promote corrections seen in >= min_count different English strings (never below 2) that pass every check in learning.py.
+    Everything else is returned in `pending` with the reason. approve / reject: ids from `pending` the USER decided on;
+    a candidate that contradicts a locked term cannot be approved, a rejected one is not proposed again."""
+    ready, pending = learning.propose(store, min_count)
+    known = {c["id"]: c for c in ready + pending}
+    approved, rejected, errors = [], [], []
+    for pid in dict.fromkeys(reject or []):
+        if pid in known:
+            rejected.append(known[pid])
+        else:
+            errors.append({"id": pid, "why": "không có mục chờ này (có thể phạm vi đã đổi); gọi learn(dry_run=True) để xem lại"})
+    for pid in dict.fromkeys(approve or []):
+        c = known.get(pid)
+        if c is None:
+            errors.append({"id": pid, "why": "không có mục chờ này (có thể phạm vi đã đổi); gọi learn(dry_run=True) để xem lại"})
+        elif c in rejected:
+            errors.append({"id": pid, "why": "vừa duyệt vừa từ chối"})
+        elif not c["approvable"]:
+            errors.append({"id": pid, "why": "; ".join(c["reasons"])})
+        elif c in pending:
+            approved.append(c)
+    ready = [c for c in ready if c not in rejected]
+    pending = [c for c in pending if c not in rejected and c not in approved]
+    if dry_run:
+        promoted, by_user = [c["rule"] for c in ready], [c["rule"] for c in approved]
+    else:
+        promoted, by_user = [_activate(store, c) for c in ready], [_activate(store, c, by_user=True) for c in approved]
+        for c in rejected:
+            store.rules.setdefault("rejected", []).append({"id": c["id"], "sig": c["sig"], "at": _now()})
+            _log(f"Người dùng từ chối quy tắc `{c['sig']}`")
+        if promoted or by_user or rejected:
+            store.save_rules(); store._index()
+    return {"promoted": promoted, "approved": by_user, "rejected": [c["sig"] for c in rejected], "errors": errors,
+            "pending": [learning.public_view(c) for c in pending]}
 
 
 def review_rules(store: Store) -> dict:
-    """Self-review: unused learned rules, rules that contradict the glossary, glossary conflicts."""
+    """Self-review: unused learned rules, learned rules that contradict approved data, glossary conflicts. Reports only."""
     unused = [s for s in store.rules["substitutions"] if s.get("source") == "learned" and not s.get("hits")]
+    contradict, approved = [], learning.approved_rows(store)
+    for s in store.rules["substitutions"]:
+        if s.get("source") != "learned" or s.get("disabled"):
+            continue
+        try:  # width-only rules leave wide layouts alone, and the user already accepted what an approved rule changes
+            bad = learning.conflicts(store, s, locked_only=bool(s.get("fallback") or s.get("approved_by_user")), approved=approved)
+        except re.error as e:
+            bad = [{"kind": "invalid_pattern", "why": str(e)}]
+        if bad:
+            contradict.append({"id": s["id"], "rule": s.get("learned_from") or s["pattern"], "scope": s.get("en_scope") or s.get("en_requires") or "mọi ngữ cảnh",
+                               "breaks": len(bad), "locked": any(c["kind"] == "locked" for c in bad), "examples": bad[:5]})
     gl_conf = []
     seen = {}
     for g in store.glossary:
@@ -359,25 +416,27 @@ def review_rules(store: Store) -> dict:
             if g.get("locked") and rx.search(g["vi"]):
                 banned_hits.append({"term": g["en"], "vi": g["vi"], "banned": b["pattern"]})
     return {"learned_rules_never_used": [{"id": s["id"], "rule": s.get("learned_from")} for s in unused],
+            "learned_rules_contradict_approved": contradict,
             "glossary_duplicates": gl_conf, "locked_terms_hit_banned_pattern": banned_hits,
-            "feedback_count": len(store.feedback), "rules": len(store.rules["substitutions"]), "terms": len(store.glossary), "tm": len(store.tm)}
+            "feedback_count": len(store.feedback), "rules": len(store.rules["substitutions"]), "terms": len(store.glossary), "tm": len(store.tm),
+            "ai_drafts": sum(map(is_draft, store.tm))}
 
 
 def disable_rule(store: Store, rule_id: str, why: str = "") -> dict:
     for s in store.rules["substitutions"]:
         if s["id"] == rule_id:
-            s["disabled"] = True; s["disabled_why"] = why
+            s["disabled"] = True; s["disabled_why"] = why; s["disabled_by"] = "user"
             store.save_rules(); store._index()
             _log(f"Tắt quy tắc {rule_id} - {why}")
             return {"disabled": rule_id}
     return {"error": f"không có quy tắc {rule_id}"}
 
 
-def commit_memory(message: str = "Cập nhật bộ nhớ dịch") -> dict:
-    """git-commit the data dir (its own repo, or the enclosing one) so every learned change is reversible."""
+def commit_memory(message: str = "Cập nhật bộ nhớ dịch", push: bool = True) -> dict:
+    """git-commit the data dir (its own repo, or the enclosing one) so every learned change is reversible, then push it when the data dir
+    is its own repo with a remote."""
     try:
-        subprocess.run(["git", "-C", str(DATA), "add", "-A", "."], check=True, capture_output=True, timeout=30)
-        r = subprocess.run(["git", "-C", str(DATA), "commit", "-m", message, "--", "."], capture_output=True, text=True, timeout=30)
-        return {"ok": r.returncode == 0, "output": (r.stdout or r.stderr).strip()[-500:]}
-    except Exception as e:  # git missing or not a repo
+        r = sync.commit(DATA, message)
+    except sync.GitError as e:  # git missing or not a repo
         return {"ok": False, "output": str(e)}
+    return {"ok": True, "output": r.get("output", "không có gì mới để commit"), **({"sync": sync.push(DATA)} if push else {})}

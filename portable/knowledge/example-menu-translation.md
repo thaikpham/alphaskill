@@ -76,6 +76,6 @@ stt,model,source_lang,source,vietnamese,ui_type,screen_path,max_width,fit,status
 20,,en,Time Code,Time Code,Mục menu,,,,glossary,keep_english locked
 ```
 
-**Sau khi người dùng duyệt dòng 6:** `remember_translation("Silent Shooting", "Chụp im lặng", "<mã project>")`; nếu họ chốt làm thuật ngữ → `record_term` + thêm vào `glossary-vi.md`.
+**Sau khi người dùng duyệt dòng 6:** `remember_translation("Silent Shooting", "Chụp im lặng", "<mã project>", approved=True)` (trước khi duyệt chỉ lưu nháp, không có `approved`); nếu họ chốt làm thuật ngữ → `record_term` + thêm vào `glossary-vi.md`.
 
 **Lưu ý model:** Khi có model cụ thể, đối chiếu đúng chuỗi trên màn hình của model đó trước khi chốt.

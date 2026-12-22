@@ -100,6 +100,12 @@ def publish(args):
     return _script("publish", "publish.sh", args, env)
 
 
+def _base(root: Path) -> list[str]:
+    """The commit CI compares versions with; none when origin/main is not fetched."""
+    found = subprocess.run(["git", "rev-parse", "-q", "--verify", "origin/main"], cwd=root, capture_output=True).returncode == 0
+    return ["origin/main"] if found else []
+
+
 def check(args):
     """What CI runs, in order; stops at the first failure."""
     root = _repo("check")
@@ -107,6 +113,7 @@ def check(args):
         ("ruff", [sys.executable, "-m", "ruff", "check", "--select", "F", "src/", "tests/", "scripts/"]),
         ("pytest", [sys.executable, "-m", "pytest", "-q", *args]),
         ("build --check", [sys.executable, "scripts/build_portable.py", "--check"]),
+        ("version", [sys.executable, "scripts/version.py", "check", *_base(root)]),
     ]
     for name, cmd in steps:
         print(f"▶ {name}", flush=True)
@@ -131,7 +138,7 @@ COMMANDS = {
     "build": (build, "[--check]", "sinh lại llms-*.txt và portable/ từ skill + data-sample (cần bản clone)"),
     "export": (export, "[SRC] [OUT]", "lọc dữ liệu riêng thành data-sample/ công khai (cần bản clone)"),
     "publish": (publish, "[--no-push]", "Obsidian → dữ liệu riêng → data-sample/ → api.alphacolorlab.com (cần bản clone)"),
-    "check": (check, "[pytest args]", "chạy đúng như CI: ruff, pytest, build --check (cần bản clone)"),
+    "check": (check, "[pytest args]", "chạy như CI: ruff, pytest, build --check, phiên bản (cần bản clone)"),
 }
 
 

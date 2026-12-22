@@ -1,4 +1,4 @@
-# Sony Alpha Việt: quy tắc lõi cho AI (v1.4.0)
+# Sony Alpha Việt: quy tắc lõi cho AI (v1.6.0)
 
 > Quy tắc dịch menu máy ảnh Sony EN/JP sang tiếng Việt, dịch tài liệu Sony và bảng thuật ngữ. Không cần MCP. Đọc hết file này rồi làm theo vai trò ở mục 1.
 
@@ -181,12 +181,12 @@ Loại UI: `Tiêu đề menu` · `Mục menu` · `Giá trị` · `Nút` · `Thô
 ### File Sony *_VN.xls
 - **Rà toàn bộ một bộ file đã dịch:** `mcp__sony-alpha-viet__xls_review(folder, out_csv)` chấm mọi dòng của mọi file trong thư mục. Bản được chấm là **AN nếu có, không thì cột VI**. Cột VI là bản cũ của Sony, quét riêng cột VI hoặc nhầm sang thư mục nguồn sẽ ra hàng nghìn lỗi giả (đã gặp). Chỉ ghi AN cho **lỗi thật**: sai nghĩa, sai thuật ngữ khóa, chính tả hay mã hóa, lệch bộ nhớ đã duyệt. Dòng BORDER/OVER/CHECK đưa vào file rà soát độ rộng (CSV, note Obsidian) kèm gợi ý; không ghi AN khi chưa xác nhận bằng SonyTool, trừ khi người dùng bảo áp luôn: khi đó AV mở đầu bằng "Width to be confirmed with SonyTool (estimated overflow)." Ghi kết quả ra thư mục mới.
   - `variant_word_choice`: cùng chuỗi gốc (bỏ qua icon/biến) mà dịch khác, và bản đa số vẫn vừa khung của dòng lệch. Đây mới là lệch thật. Bản ngắn ở khung hẹp là rút gọn hợp lệ, không báo.
-  - `locked_term` chỉ là cảnh báo: thuật ngữ khóa có thể gắn một ngữ cảnh (Active = Chủ động là của SteadyShot; giá trị bật công cụ nhà phát triển là "Hoạt động"). Đọc cột Reference trước khi sửa.
+  - `locked_term` là lỗi (`ok=False`): cả nhãn là một thuật ngữ khóa mà bản dịch dùng chữ khác. Ngoại lệ do ngữ cảnh (Active = Chủ động là của SteadyShot; giá trị bật công cụ nhà phát triển là "Hoạt động") phải do người dùng duyệt cho đúng chuỗi đó: `remember_translation(…, approved=True)`. `xls_review` chấm lại cả bản đã duyệt nên vẫn liệt kê ngoại lệ này; đọc cột Reference trước khi sửa.
   - Trước khi viết AV kiểu "Glossary X = Y", tra lại glossary (`lookup_term`). Đã gặp AV trích sai glossary để biện minh cho bản dịch trái thuật ngữ khóa (S164929).
 - Đọc: `mcp__sony-alpha-viet__xls_read(path, only_flagged=True)` lấy dòng vi phạm; layout lấy từ file.
 - **Không mở rồi lưu file Sony bằng LibreOffice/Excel**: lưu đè có thể cắt các dòng phụ của Sony (đã gặp: 7.094 → 2.002 dòng) và đổi `\r\n` trong tiêu đề. Nếu số dòng sheet VN giảm bất thường so với bản gốc, báo người dùng trước khi dùng file.
 - Ghi: `mcp__sony-alpha-viet__xls_write(src, out, proposals)` — chỉ ghi AN (đề xuất), AU (loại lỗi), AV (lý do bằng **tiếng Anh**, Sony Nhật đọc). Luôn ghi ra file mới. Chỉ đề xuất khi thực sự khác bản hiện tại.
-- **Rà lần 2 (dòng đã có AN):** `xls_write(..., overwrite=True)`; mặc định engine từ chối ghi vào ô đã có giá trị. Giữ AU cũ, nối lý do mới vào AV: `<AV cũ> | Review 2: …`. Trình tự: sao lưu thư mục output → ghi ra thư mục mới → so mọi ô khác của sheet VN phải giữ nguyên → mới chép đè vào output → `remember_translation(en, vi, tm_id=S#)` cho từng chuỗi đã sửa để bộ nhớ khớp file.
+- **Rà lần 2 (dòng đã có AN):** `xls_write(..., overwrite=True)`; mặc định engine từ chối ghi vào ô đã có giá trị. Giữ AU cũ, nối lý do mới vào AV: `<AV cũ> | Review 2: …`. Trình tự: sao lưu thư mục output → ghi ra thư mục mới → so mọi ô khác của sheet VN phải giữ nguyên → mới chép đè vào output → `remember_translation(en, vi, tm_id=S#, approved=True)` cho từng chuỗi người dùng đã duyệt để bộ nhớ khớp file.
 - **Áp bảng thuật ngữ đã chốt vào cả bộ file** (bảng cross-check gồm English, Vietnamese = bản đang dùng, AGREED): `mcp__sony-alpha-viet__xls_apply_agreed(folder, agreed_csv, out_folder, apply_overflow=False, width_csv)`.
   - Mỗi dòng ghép với AGREED theo English. Nếu một chuỗi English có nhiều dòng AGREED, chọn dòng có cột Vietnamese trùng bản hiện tại (AN nếu có, không thì VI).
   - Không đụng dòng giữ tiếng Anh, dòng không có trong bảng, dòng mà AN đã bằng AGREED.
@@ -208,13 +208,17 @@ Loại UI: `Tiêu đề menu` · `Mục menu` · `Giá trị` · `Nút` · `Thô
 - AU hợp lệ: Suggest a better translation · By a fatal error as photographic terms · By a spelling error · By a grammatical error · By the other reason.
 
 ### Ghi nhớ & tự cải tiến
+Nguyên tắc: ghi nhận mọi thứ, nhưng chỉ tự áp dụng khi đã qua kiểm tra; thuật ngữ khóa luôn do người dùng quyết.
+- Bản AI tự dịch, máy kiểm ổn → `mcp__sony-alpha-viet__remember_translation(en, vi, project)`: lưu **nháp** (`ai-draft`). Nháp không ghi đè bản đã duyệt và không bao giờ là `exact_match` (`prepare_batch` trả riêng ở `draft_match`).
 - Người dùng chốt thuật ngữ → `mcp__sony-alpha-viet__record_term(en, vi, short, note)`.
-- Người dùng sửa bản dịch → `mcp__sony-alpha-viet__record_feedback(en, wrong, right, reason, always=…)`; `always=True` khi họ nói "luôn luôn / từ nay".
-- Người dùng duyệt (không sửa) → `mcp__sony-alpha-viet__remember_translation(en, vi, project)`.
+- Người dùng sửa bản dịch → `mcp__sony-alpha-viet__record_feedback(en, wrong, right, reason, always=…)`; `always=True` khi họ nói "luôn luôn / từ nay". Kết quả có `auto_disabled` (quy tắc tự học vừa bị tắt vì làm hỏng bản người dùng sửa), `builtin_rules_conflict` (quy tắc dựng sẵn trái bản sửa, không tự tắt) và `pending`: báo cả ba cho người dùng.
+- Người dùng duyệt (không sửa) → `mcp__sony-alpha-viet__remember_translation(en, vi, project, approved=True)`. Chỉ đặt `approved=True` khi chính người dùng đã nói đồng ý; máy kiểm `ok` không phải là duyệt.
 - Người dùng cấm một cách dịch → `mcp__sony-alpha-viet__ban_term(pattern, why)`.
 - **Người dùng giữ một thuật ngữ tiếng Anh** (`record_feedback` trả về `keep_english_candidates`, hoặc họ nói "giữ tiếng Anh") → `mcp__sony-alpha-viet__keep_english(term, {"<biến thể tiếng Việt>": "{term}"}, apply=False)` để xem trước số chuỗi bộ nhớ/quy tắc/thuật ngữ bị ảnh hưởng → báo con số → `apply=True` khi người dùng đồng ý (hoặc đã nói "áp dụng cho toàn bộ"). Ghi tiếp các bản người dùng sửa nguyên văn bằng `record_feedback`.
 - Người dùng rút gọn bản dịch tràn khung → `record_feedback` (engine học quy tắc rút gọn chỉ áp khi tràn).
-- Cuối phiên: `mcp__sony-alpha-viet__learn()` → `mcp__sony-alpha-viet__review_memory()` (quy tắc sai → `disable_rule`) → `mcp__sony-alpha-viet__commit_memory("…")`. Báo ngắn những gì đã học.
+- **`learn()` tự bật quy tắc** khi cùng một cách sửa gặp ở ít nhất 2 chuỗi tiếng Anh khác nhau và chạy thử không làm đổi thuật ngữ hay bản đã duyệt nào. Quy tắc chỉ áp cho cụm tiếng Anh chung của các chuỗi đó (`en_scope`); không có cụm chung thì là quy tắc văn phong, áp mọi nơi. Còn lại nằm ở `pending` kèm lý do, phạm vi, ví dụ chuỗi bị đổi: trình người dùng, rồi `learn(approve=[id])` hoặc `learn(reject=[id])` theo quyết định của họ. Mục trái thuật ngữ khóa (`approvable=False`) không duyệt được; muốn đổi thì `record_term`.
+- Cuối phiên: `mcp__sony-alpha-viet__learn()` → `mcp__sony-alpha-viet__review_memory()` (xem `learned_rules_contradict_approved`; quy tắc sai → `disable_rule`) → `mcp__sony-alpha-viet__commit_memory("…")`. Báo ngắn những gì đã học.
+- `commit_memory` lưu và đẩy lên repo dữ liệu riêng (nếu có remote). Đọc `sync` trong kết quả: `ok=False` → báo người dùng là chưa đẩy được và lý do; có `conflicts` → đưa từng mục cho người dùng (đã giữ gì, bỏ gì), sai thì `record_term` hoặc `record_feedback` lại. Phiên cloud có thể đóng bất cứ lúc nào: gọi ngay sau mỗi nhóm mục người dùng chốt, đừng đợi cuối phiên.
 - Không ghi nhớ khi người dùng chưa đồng ý; không ghi đè thuật ngữ khóa khi chưa được xác nhận.
 
 ### Khi chưa chắc
@@ -1564,7 +1568,7 @@ stt,model,source_lang,source,vietnamese,ui_type,screen_path,max_width,fit,status
 20,,en,Time Code,Time Code,Mục menu,,,,glossary,keep_english locked
 ```
 
-**Sau khi người dùng duyệt dòng 6:** `remember_translation("Silent Shooting", "Chụp im lặng", "<mã project>")`; nếu họ chốt làm thuật ngữ → `record_term` + thêm vào `glossary-vi.md`.
+**Sau khi người dùng duyệt dòng 6:** `remember_translation("Silent Shooting", "Chụp im lặng", "<mã project>", approved=True)` (trước khi duyệt chỉ lưu nháp, không có `approved`); nếu họ chốt làm thuật ngữ → `record_term` + thêm vào `glossary-vi.md`.
 
 **Lưu ý model:** Khi có model cụ thể, đối chiếu đúng chuỗi trên màn hình của model đó trước khi chốt.
 

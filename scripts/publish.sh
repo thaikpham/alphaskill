@@ -36,7 +36,8 @@ LOCAL=$(echo "$AFTER" | grep -c .)
 
 if $PUSH; then
   echo "▶ Push data-sample"
-  git add data-sample
+  python3 scripts/version.py bump   # installed plugins only pick up a new version
+  git add data-sample portable llms*.txt pyproject.toml uv.lock gemini-extension.json .claude-plugin CHANGELOG.md
   git commit -q -m "data-sample: knowledge $DAY" || echo "  nothing to commit"
   git push
   echo "▶ Wait for api.alphacolorlab.com (knowledge_count = $LOCAL)"

@@ -19,7 +19,17 @@ SKIP_SECTIONS = {"liên quan"}  # link lists: noise for search
 
 
 def root(data: Path | None = None) -> Path:
+    """Where notes are written: the user's own data."""
     return (data or core.DATA) / "knowledge"
+
+
+def _files(data: Path | None = None) -> dict[str, Path]:
+    """{relative path: file}, the plugin's notes under the user's own; a note edited by the user hides the plugin's copy."""
+    base = core.base_for(data or core.DATA)
+    out = {}
+    for folder in ([base / "knowledge"] if base else []) + [root(data)]:
+        out.update({f.relative_to(folder).as_posix(): f for f in folder.rglob("*.md")} if folder.exists() else {})
+    return out
 
 
 def fold(text: str) -> str:
@@ -65,12 +75,11 @@ def _summary(body: str) -> str:
 
 def load(data: Path | None = None) -> list[dict]:
     """Every note: {path (posix, relative to knowledge/), title, props, body, summary, sections: [{heading, text}]}."""
-    base = root(data)
     notes = []
-    for f in sorted(base.rglob("*.md")) if base.exists() else []:
+    for rel, f in sorted(_files(data).items(), key=lambda x: PurePosixPath(x[0])):
         props, body = split_note(f.read_text(encoding="utf-8"))
         title = str(props.get("title") or f.stem)
-        notes.append({"path": f.relative_to(base).as_posix(), "title": title, "props": props, "body": body,
+        notes.append({"path": rel, "title": title, "props": props, "body": body,
                       "summary": _summary(body), "sections": _sections(title, body)})
     return notes
 
@@ -126,7 +135,7 @@ def get(name: str, data: Path | None = None) -> dict:
     for n in notes:
         if key == fold(n["path"].removesuffix(".md")) or key in (fold(x) for x in _names(n)):
             return {"path": n["path"], "title": n["title"], "props": n["props"],
-                    "text": (root(data) / n["path"]).read_text(encoding="utf-8")}
+                    "text": _files(data)[n["path"]].read_text(encoding="utf-8")}
     titles = {fold(n["title"]): n["title"] for n in notes}
     near = difflib.get_close_matches(key, list(titles), n=3, cutoff=0)
     return {"error": f"Không có note '{name}'", "suggestions": [titles[t] for t in near]}
@@ -143,11 +152,12 @@ def add(note: str, text: str, section: str = "Câu hỏi học viên hay hỏi",
         if p.is_absolute() or ".." in p.parts or "\\" in rel:
             return {"error": "đường dẫn phải nằm trong knowledge/"}
     path = root(data) / rel
-    created = not path.exists()
+    source = _files(data).get(rel)
+    created = source is None
     if created:
         props, body = {"title": PurePosixPath(rel).stem, "tags": [TAG]}, f"# {PurePosixPath(rel).stem}\n"
     else:
-        props, body = split_note(path.read_text(encoding="utf-8"))
+        props, body = split_note(source.read_text(encoding="utf-8"))
     body, text = body.rstrip(), text.strip()
     m = re.search(rf"^## +{re.escape(section)}\s*$", body, re.M)
     if m:

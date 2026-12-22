@@ -81,7 +81,7 @@ uv run alphaskill
 | `alphaskill build [--check]` | Regenerate `llms-*.txt` and `portable/` from the skill and `data-sample/` |
 | `alphaskill export [SRC] [OUT]` | Filter the private data folder into the public `data-sample/` (drops translation memory and S-numbers) |
 | `alphaskill publish [--no-push]` | Obsidian → private data → `data-sample/` → `api.alphacolorlab.com` |
-| `alphaskill check` | What CI runs: ruff, pytest, `build --check` |
+| `alphaskill check` | What CI runs: ruff, pytest, `build --check`, version raised |
 
 `alphaskill <command> --help` shows every option. `build`, `export`, `publish` and `check` work from a clone only. The older entry points (`sony-alpha-viet-mcp`, `sony-alpha-viet-llama`, `sony-alpha-viet-obsidian`, `python -m sony_alpha_viet.xls.review_pairs`, `scripts/*.py`) still work; the plugin, the Gemini extension and the Docker image use them.
 
@@ -131,7 +131,7 @@ Blog teams get the same leverage: `blog_audit` scores a draft on all 40 checklis
 
 The two are split because translation memory and Sony documents come from Sony's own material and cannot be published. `alphaskill export` builds `data-sample/` from the private folder: it empties the translation memory and drops every Sony string ID (S-number).
 
-The data folder is picked in this order: `$SONY_VN_DATA`, then `"data"` in `~/.config/sony-alpha-viet/config.json`, then `~/.local/share/sony-alpha-viet/data` (created from `data-sample/` on first use). `alphaskill info` shows which one is in use. Without private data, glossary lookup and every check still work; translation memory and Sony document search start empty.
+The data folder is picked in this order: `$SONY_VN_DATA`, then `"data"` in `~/.config/sony-alpha-viet/config.json`, then `~/.local/share/sony-alpha-viet/data` (created on first use; it holds only what you taught it, the rest is read from `data-sample/`). `alphaskill info` shows which one is in use. Without private data, glossary lookup and every check still work; translation memory and Sony document search start empty.
 
 ## Hard limits
 
