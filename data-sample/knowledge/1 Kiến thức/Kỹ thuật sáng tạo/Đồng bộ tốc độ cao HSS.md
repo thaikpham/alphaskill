@@ -2,7 +2,7 @@
 title: Đồng bộ tốc độ cao HSS
 aliases: [HSS, High-speed Sync, high-speed sync, đèn flash tốc độ cao, tốc độ đồng bộ flash, flash sync speed, X-sync, flash ngoài trời nắng, ảnh flash bị đen một dải, ảnh flash bị sọc đen]
 level: nâng cao
-sources: [Sony Help Guide HVL-F60RM và HVL-F46RM – High-speed sync photography, Sony Help Guide ILCE-7CM2 – Shutter Type; Using flash; Specifications, Sony Help Guide ILCE-7M4; ILCE-6400; ZV-E10 và ILCE-9M3 – Specifications, Sony Help Guide ZV-E10M2 – Using flash; Specifications]
+sources: [Sony Help Guide HVL-F60RM và HVL-F46RM – High-speed sync photography, Sony Help Guide ILCE-7CM2 – Shutter Type; Using flash; Specifications, Sony Help Guide ILCE-7M4; ILCE-7M5; ILCE-6400; ZV-E10 và ILCE-9M3 – Specifications, Sony Help Guide ZV-E10M2 – Using flash; Specifications]
 menu: ["Flash Mode → Chế độ đèn flash", "Fill-flash → Đèn flash cưỡng bức", "External Flash Set. → Cài đặt flash ngoài", "Shutter Type → Loại màn trập", "Flash Comp. → Bù flash"]
 tags: [sony-alpha-viet/kien-thuc]
 ---

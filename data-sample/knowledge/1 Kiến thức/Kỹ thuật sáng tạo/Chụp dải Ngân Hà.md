@@ -2,7 +2,7 @@
 title: Chụp dải Ngân Hà
 aliases: [dải ngân hà, ngân hà, Milky Way, chụp sao, bầu trời sao, thiên văn, quy tắc 500, astrophotography]
 level: nâng cao
-sources: [Sony Help Guide ILCE-7CM2 – Bright Monitoring; Focus Magnifier; Long Exposure NR, Photography Life – 500 Rule vs NPF Rule, Tiền Phong – mùa ngắm dải Ngân Hà]
+sources: [Sony Help Guide ILCE-7CM2 – Bright Monitoring; Focus Magnifier; Long Exposure NR, Sony Help Guide ILCE-7M4; ILCE-6400 và ZV-E10 – Bright Monitoring, Photography Life – 500 Rule vs NPF Rule, Tiền Phong – mùa ngắm dải Ngân Hà]
 menu: ["Bright Monitoring → Tăng sáng Live View", "Focus Magnifier → Phóng to lấy nét", "Manual Focus → Lấy nét thủ công", "Long Exposure NR → Giảm nhiễu phơi sáng dài", "Self-timer → Chụp hẹn giờ"]
 tags: [sony-alpha-viet/kien-thuc, bai-thuc-hanh]
 ---
@@ -29,10 +29,12 @@ tags: [sony-alpha-viet/kien-thuc, bai-thuc-hanh]
 - Chụp **RAW**, cân bằng trắng khoảng 4.000K để dễ xem trước.
 
 ## Lấy nét sao trên máy Sony
-1. Gán **Tăng sáng Live View** (Bright Monitoring) vào một nút tùy chỉnh. Bấm nút này là màn hình sáng lên, đủ để thấy sao và bố cục.
-2. Chuyển **MF**. Tăng sáng Live View chỉ dùng được khi lấy nét thủ công.
-3. Hướng vào một ngôi sao sáng, mở **Phóng to lấy nét**, xoay vòng nét đến khi sao nhỏ nhất.
-4. Mở Phóng to lấy nét có thể làm tắt Tăng sáng Live View; khi đó bấm lại nút để bố cục.
+1. Gán **Tăng sáng Live View** (Bright Monitoring) vào một nút tùy chỉnh.
+2. Chuyển **MF**, rồi bấm nút đó. Màn hình sáng lên, đủ để thấy sao và bố cục. Chức năng này chỉ dùng được khi lấy nét thủ công.
+3. Bố cục xong, hướng vào một ngôi sao sáng, mở **Phóng to lấy nét**, xoay vòng nét đến khi sao nhỏ nhất.
+4. Lúc phóng to, máy xử lý khác nhau tùy đời. Máy tự phóng to khi xoay vòng nét cũng bị như vậy:
+   - A7C II, A7 IV: nút Tăng sáng Live View không có tác dụng khi đang phóng to, nên phải bật **trước**. Muốn bật hoặc tắt thì thoát phóng to.
+   - ZV-E10, A6400: mở phóng to là máy **tự tắt** Tăng sáng Live View. Lấy nét xong, thoát phóng to rồi bấm lại nút để bố cục.
 5. Không chạm vòng nét nữa. Chụp thử, phóng to ảnh để kiểm.
 
 ## Các bước chụp
