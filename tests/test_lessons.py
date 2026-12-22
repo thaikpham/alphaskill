@@ -116,13 +116,13 @@ def test_answered_questions_are_not_logged(srv, q):
 
 
 def test_unanswered_question_is_logged_once_a_day_and_closes_when_a_note_answers(srv):
-    q = "chụp dải ngân hà bằng ống kính nào"
+    q = "chụp sọc LED sân khấu"
     assert "weak_match" in srv.search_knowledge(q)[-1]
-    srv.search_knowledge("Chụp dải ngân hà bằng ống kính nào?")
+    srv.search_knowledge("Chụp sọc LED sân khấu?")
     assert len(rows(srv, "observations.jsonl")) == 1
     asked, = srv.review_lessons()["unanswered_questions"]
     assert asked["question"] == q and asked["asked"] == 1
-    r = srv.add_knowledge("1 Kiến thức/Kỹ thuật sáng tạo/Chụp dải ngân hà", "Chụp dải ngân hà bằng ống kính góc rộng, khẩu độ f/1.8.")
+    r = srv.add_knowledge("1 Kiến thức/Kỹ thuật sáng tạo/Chụp sọc LED sân khấu", "Chụp sân khấu có màn LED bị sọc: hạ tốc độ màn trập.")
     assert r["answered_questions"] == [q] and srv.review_lessons()["unanswered_total"] == 0
 
 
@@ -163,7 +163,7 @@ def test_a_read_only_folder_does_not_break_a_lookup(srv, monkeypatch):
     def full(*a):
         raise OSError("read-only")
     monkeypatch.setattr(srv.core, "_append", full)
-    assert srv.search_knowledge("chụp dải ngân hà bằng flycam")
+    assert srv.search_knowledge("chụp sọc LED sân khấu")
 
 
 # ---------------- private stays private ----------------
@@ -171,7 +171,7 @@ def test_public_mode_neither_records_nor_shows_lessons(srv, monkeypatch):
     srv.record_lesson("blog", "", "Mở bài bằng số liệu", by="user")
     srv.record_lesson("training", "", "Trả lời ngắn", by="user")
     monkeypatch.setattr(srv, "PUBLIC", True)
-    srv.search_knowledge("chụp dải ngân hà bằng flycam"); srv.blog_audit(POST)
+    srv.search_knowledge("chụp sọc LED sân khấu"); srv.blog_audit(POST)
     assert rows(srv, "observations.jsonl") == []
     said = json.dumps([srv.search_knowledge("khẩu độ"), srv.style_lint(POST), srv.paa_generator("A7"), srv.lookup_prose_term("Aperture"),
                        srv.get_guidelines("all"), srv.get_guidelines("lessons"), srv.prepare_batch([{"en": "Aperture"}])], ensure_ascii=False)
@@ -181,7 +181,7 @@ def test_public_mode_neither_records_nor_shows_lessons(srv, monkeypatch):
 
 def test_export_and_code_repo_never_get_them(srv, tmp_path):
     srv.record_lesson("blog", "", "Bí mật nội bộ", by="user")
-    srv.search_knowledge("chụp dải ngân hà bằng flycam")
+    srv.search_knowledge("chụp sọc LED sân khấu")
     out = tmp_path / "public"
     subprocess.run([sys.executable, str(ROOT / "scripts/export_public_data.py"), str(srv.DATA), str(out)], check=True, capture_output=True)
     assert not {"lessons.jsonl", "observations.jsonl", "evals.jsonl"} & {f.name for f in out.rglob("*")}
@@ -192,7 +192,7 @@ def test_export_and_code_repo_never_get_them(srv, tmp_path):
 def test_the_plugins_sample_data_is_left_alone(srv, monkeypatch):
     from sony_alpha_viet import paths
     monkeypatch.setattr(paths, "SAMPLE", srv.DATA)
-    srv.search_knowledge("chụp dải ngân hà bằng flycam")
+    srv.search_knowledge("chụp sọc LED sân khấu")
     assert rows(srv, "observations.jsonl") == []
 
 
