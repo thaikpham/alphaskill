@@ -13,7 +13,10 @@
     }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "API", "class_name": "ApiContainer" }]
+    "bindings": [{ "name": "API", "class_name": "ApiContainer" }],
+    // The default waits up to 300 s before the object runs the new code: after a deploy the API kept serving
+    // the old notes for 5 minutes, longer than api-deploy-check.yml waits. Seconds.
+    "code_update_strategy": { "mode": "deferred", "max_delay": 30 }
   },
   "exports": {
     "ApiContainer": { "type": "durable-object", "storage": "sqlite" }
