@@ -184,7 +184,7 @@ def test_export_and_code_repo_never_get_them(srv, tmp_path):
     srv.search_knowledge("chụp dải ngân hà bằng flycam")
     out = tmp_path / "public"
     subprocess.run([sys.executable, str(ROOT / "scripts/export_public_data.py"), str(srv.DATA), str(out)], check=True, capture_output=True)
-    assert not {"lessons.jsonl", "observations.jsonl"} & {f.name for f in out.rglob("*")}
+    assert not {"lessons.jsonl", "observations.jsonl", "evals.jsonl"} & {f.name for f in out.rglob("*")}
     private = re.compile(re.search(r'PRIVATE = re\.compile\(r"(.+?)", re\.I\)', (ROOT / "scripts/claude_hook.py").read_text(encoding="utf-8")).group(1), re.I)
     assert private.search("data/lessons.jsonl") and private.search("observations.jsonl")
 

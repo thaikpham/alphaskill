@@ -64,7 +64,7 @@ Plugin: sony-alpha-viet@alphaskill
 
 Dữ liệu chia hai phần:
 - Công khai, nằm trong `data-sample/` (cũng là dữ liệu API công khai): `glossary.json`, `rules.json` đã lọc, `exceptions.json`, `keep_english.json`, `rules.md`, và ghi chú kho kiến thức `knowledge/*.md` đã qua kiểm tra không có S-number. `tm.jsonl` và `feedback.jsonl` trong bản công khai là file rỗng.
-- Riêng tư, nằm trong repo alphaskill-data, đặt ở máy qua `SONY_VN_DATA`: bộ nhớ dịch `tm.jsonl`, `feedback.jsonl`, `lessons.jsonl`, `observations.jsonl`, `LEARNING_LOG.md`, tài liệu Sony gốc (PDF, XLSX) đã ingest. Không đưa các mục này lên repo code.
+- Riêng tư, nằm trong repo alphaskill-data, đặt ở máy qua `SONY_VN_DATA`: bộ nhớ dịch `tm.jsonl`, `feedback.jsonl`, `lessons.jsonl`, `observations.jsonl`, `evals.jsonl`, `LEARNING_LOG.md`, tài liệu Sony gốc (PDF, XLSX) đã ingest. Không đưa các mục này lên repo code.
 MCP tìm thư mục dữ liệu theo thứ tự:
 - Ưu tiên 1: $SONY_VN_DATA
 - Ưu tiên 2: ~/.config/sony-alpha-viet/config.json { "data": "/path" }
@@ -84,7 +84,13 @@ Tự ghi nhận ở cả 4 chế độ (`src/sony_alpha_viet/lessons.py`), khôn
 - `observations.jsonl`: server tự ghi câu hỏi kho chưa trả lời được, tiêu chí blog mà bản chấm đầu tiên của mỗi bài trượt, quy tắc dựng sẵn bị người dùng sửa ngược.
 - Hook `Stop` (`hooks/stop.py`): cuối lượt, nếu người dùng vừa sửa nội dung mà chưa có tool ghi nào được gọi thì nhắc AI một lần. Tắt: `SONY_VN_REMIND=0`.
 
-Files: glossary.json, rules.json, exceptions.json, keep_english.json, tm.jsonl (bộ nhớ dịch), feedback.jsonl, lessons.jsonl, observations.jsonl, rules.md, LEARNING_LOG.md
+Đo mức thông minh:
+- `uv run alphaskill score [SỐ_NGÀY]` (`src/sony_alpha_viet/score.py`, cũng có trong `review_lessons` → `score`): miễn phí, tính từ nhật ký thật. Ba số: lỗi đã sửa bị lặp lại, bản dịch đạt ngay lần đầu, câu hỏi kho chưa trả lời được; so với khoảng thời gian liền trước. Kèm kiểm tra xem bộ nhớ hay quy tắc có làm hỏng lần sửa nào không.
+- `uv run alphaskill eval` (`src/sony_alpha_viet/evals.py`): mỗi lần sửa đã duyệt thành một bài kiểm tra, chạy bằng `claude plugin eval` có và không có skill; bài `new-*` giấu một số chuỗi đã duyệt khỏi bộ nhớ rồi hỏi lại như chuỗi mới. Gọi Claude thật, mặc định trần 5 USD. Bài kiểm tra sinh trong thư mục tạm vì có chuỗi riêng tư; chỉ dòng tổng kết ghi vào `evals.jsonl` ở dữ liệu riêng.
+- `evals/`: bộ nhỏ, công khai, viết tay, chạy trên `data-sample/` bằng `uv run alphaskill eval --public`. CI không chạy vì tốn hạn mức.
+- Đổi mô tả hoặc quy trình trong SKILL.md thì chạy lại `alphaskill eval` trước và sau.
+
+Files: glossary.json, rules.json, exceptions.json, keep_english.json, tm.jsonl (bộ nhớ dịch), feedback.jsonl, lessons.jsonl, observations.jsonl, evals.jsonl, rules.md, LEARNING_LOG.md
 
 Thư mục data là repo git riêng, commit được.
 
@@ -156,7 +162,7 @@ Prompts: /sony-alpha-viet:translate_menu, /sony-alpha-viet:write_blog, /sony-alp
 
 uv sync
 uv run alphaskill check (ruff + pytest + build --check + phiên bản, như CI)
-Một lệnh cho mọi việc: `uv run alphaskill` liệt kê serve, info, agent, review-pairs, obsidian, build, export, publish, check. Lệnh cũ (`sony-alpha-viet-mcp`, `scripts/*.py`) vẫn chạy.
+Một lệnh cho mọi việc: `uv run alphaskill` liệt kê serve, info, agent, review-pairs, obsidian, score, eval, build, export, publish, check. Lệnh cũ (`sony-alpha-viet-mcp`, `scripts/*.py`) vẫn chạy.
 Env: SONY_VN_DATA, SONY_VN_FONT, SONY_VN_SYNC, SONY_VN_REMIND
 Phiên bản: sửa file đi kèm plugin (src, skills, data-sample, hooks, manifest) thì chạy `python3 scripts/version.py bump [X.Y.Z]`; máy đã cài chỉ nhận bản mới khi số này tăng. CI chặn khi quên.
 API công khai (chỉ đọc): https://api.alphacolorlab.com — `GET /v1` (danh sách tool + tham số), `GET /v1/<tool>?…` hoặc `POST /v1/<tool>` JSON, MCP ở `/mcp`. Chạy trên máy: `uv run sony-alpha-viet-mcp --http --read-only --port 8765`. Deploy: Cloudflare Worker `alphaskill-api` + Container (`wrangler.jsonc`, `worker/index.ts`, `Dockerfile`): Workers Builds chạy `npx wrangler deploy` khi push lên `main`, container chạy `sony-alpha-viet-mcp --http --read-only` trên `data-sample/`. `api/index.py` + `vercel.json` là bản Vercel cũ.

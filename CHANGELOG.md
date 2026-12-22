@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 — 2026-12-22
+- Đo mức thông minh (giai đoạn 4):
+  - `alphaskill score` và `score` trong `review_lessons`: tỷ lệ lỗi đã sửa bị lặp lại, tỷ lệ bản dịch đạt ngay lần đầu, số câu hỏi kho chưa trả lời được, 30 ngày này so với 30 ngày trước. Miễn phí, tính từ nhật ký thật.
+  - `alphaskill eval`: mỗi lần sửa đã duyệt thành một bài kiểm tra, chạy bằng `claude plugin eval` có và không có skill; thêm bài giấu chuỗi đã duyệt khỏi bộ nhớ rồi hỏi lại như chuỗi mới. Bài kiểm tra chỉ nằm trong thư mục tạm; kết quả tổng kết lưu ở dữ liệu riêng (`evals.jsonl`).
+  - `evals/`: bộ kiểm tra nhỏ, công khai, chạy trên dữ liệu mẫu.
+- Sửa theo kết quả đo: skill được gọi cả với yêu cầu ngắn (viết, biên tập một câu), và luôn đọc bài học của người dùng trước khi viết (`get_guidelines(section="lessons")`).
+
 ## 1.7.0 — 2026-12-22
 - Tự ghi nhận ở cả 4 chế độ (giai đoạn 3):
   - Tool `record_lesson` lưu bản trước, bản sau, lý do, ai sửa. Chỉ điều người dùng xác nhận mới được dùng lại; góp ý của người khác, điều AI tự rút ra và bài học trúng từ cấm nằm chờ. `review_lessons` để duyệt, bỏ và xem những gì hệ thống tự ghi.
