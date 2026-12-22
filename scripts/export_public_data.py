@@ -49,11 +49,10 @@ def export_public_data(src_dir: Path, out_dir: Path):
         "banned": rules_in.get("banned", [])
     }
 
-    for sub in rules_in.get("substitutions", []):
-        # A scoped learned rule quotes Sony's English source; without its scope it would hit every string, so leave it out
-        if sub.get("en_scope"):
-            continue
-        out_sub = {k: v for k, v in sub.items() if k not in ("learned_from", "hits", "count", "evidence")}
+    # A scoped learned rule quotes Sony's English source; without its scope it would hit every string, so leave it out
+    public_rules = [{k: v for k, v in s.items() if k != "evidence"} for s in rules_in.get("substitutions", []) if not s.get("en_scope")]
+    for sub in public_rules:
+        out_sub = {k: v for k, v in sub.items() if k not in ("learned_from", "hits", "count")}
         out_sub["hits"] = 0
         out_sub["count"] = 0
         rules_out["substitutions"].append(out_sub)
