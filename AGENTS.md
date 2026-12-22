@@ -76,14 +76,19 @@ Hai kiểu thư mục dữ liệu:
 - **Lớp riêng** (có file `overlay.json`, là thư mục tự tạo): chỉ chứa phần người dùng đã chốt hoặc đã học; thuật ngữ, quy tắc, ghi chú gốc đọc thẳng từ `data-sample/` của plugin, nên cập nhật plugin là có dữ liệu mới. Khi trùng, phần của người dùng thắng. Bản chép cũ được tách tự động ở lần chạy đầu, bản gốc giữ trong `data-backup-<ngày giờ>`.
 
 Đồng bộ (`src/sony_alpha_viet/sync.py`), chỉ khi thư mục dữ liệu là repo git riêng có remote:
-- Kéo về khi server khởi động (chạy nền). Đẩy lên khi gọi `commit_memory`, và khi phiên Claude Code kết thúc (hook `SessionEnd` trong `plugin.json`).
+- Kéo về khi server khởi động (chạy nền). Đẩy lên khi gọi `commit_memory`, và khi phiên kết thúc trong Claude Code, Codex, Gemini CLI (`hooks/session_end.py`). Máy chủ `--login` đẩy mỗi phút khi có gì mới.
 - Hai máy cùng sửa thì gộp theo từng mục; mục trái nhau: bản duyệt thắng bản nháp, mục khóa thắng mục chưa khóa, quy tắc đã tắt thì vẫn tắt, còn lại lấy bản mới hơn; ghi vào `LEARNING_LOG.md`. Trùng ở ghi chú `.md` thì dừng, không đổi gì. Không bao giờ force push.
 - Tắt: `SONY_VN_SYNC=0` hoặc `"sync": false` trong config.json. Chạy tay: `uv run python -m sony_alpha_viet.sync status|pull|push|end`.
 
 Tự ghi nhận ở cả 4 chế độ (`src/sony_alpha_viet/lessons.py`), không chạy ở chế độ công khai (`--read-only`):
 - `lessons.jsonl`: bài học từ `record_lesson` (trước, sau, lý do, ai sửa). Chỉ bài học `by="user"` không trúng từ cấm, hoặc đã duyệt qua `review_lessons`, mới được trả kèm khi tra cứu.
 - `observations.jsonl`: server tự ghi câu hỏi kho chưa trả lời được, tiêu chí blog mà bản chấm đầu tiên của mỗi bài trượt, quy tắc dựng sẵn bị người dùng sửa ngược.
-- Hook `Stop` (`hooks/stop.py`): cuối lượt, nếu người dùng vừa sửa nội dung mà chưa có tool ghi nào được gọi thì nhắc AI một lần. Tắt: `SONY_VN_REMIND=0`.
+- `hooks/stop.py [claude|codex|gemini]`: cuối lượt, nếu người dùng vừa sửa nội dung mà chưa có tool ghi nào được gọi thì nhắc AI một lần. Tắt: `SONY_VN_REMIND=0`.
+- Khai báo hook: Claude Code đọc `Stop` trong `.claude-plugin/plugin.json` và `SessionEnd` trong `hooks/hooks.json`; Gemini CLI đọc `hooks/hooks.json` (`AfterAgent`, `SessionEnd`; Claude Code bỏ qua `AfterAgent`); Codex đọc `hooks/codex.json` và chỉ chạy sau khi người dùng bấm tin cậy. Lệnh `SessionEnd` chung ghép hai biến đường dẫn, mỗi công cụ điền biến của mình.
+- Codex chỉ đưa cho mô hình 250 ký tự đầu của `instructions` máy chủ và tên skill, không có mô tả: dòng đầu đó (`FIRST` trong `server.py`) phải tự nói rõ khi nào dùng.
+- Mỗi tool có `readOnlyHint`/`destructiveHint` (hàm `hints`). Thiếu nó, Codex và ChatGPT coi tool tra cứu là ghi và hỏi lại hoặc chặn. Thêm tool ghi mới thì thêm tên vào `WRITE_TOOLS`, và vào `MAY_REPLACE_FILES` nếu nó có thể ghi đè file.
+
+Máy chủ cho ứng dụng web (`src/sony_alpha_viet/private.py`, `alphaskill serve --login URL`): dữ liệu riêng, OAuth 2.1, một người dùng, một khóa sinh ngẫu nhiên. Không lưu token: mọi thứ được ký bằng khóa đó. Không có REST `/v1`. Bỏ mọi tool nhận đường dẫn hoặc địa chỉ web từ người gọi (`LOCAL_ONLY`).
 
 Dọn bài học và nhận bài học của người khác (`src/sony_alpha_viet/tidy.py`), không gọi model:
 - `uv run alphaskill tidy`: xem trước việc gộp bài trùng, bỏ bài cũ (có chủ đề mà 180 ngày không công việc nào dùng tới; dùng tới được ghi trong `observations.jsonl`, loại `used`), bỏ bài trái với bài mới hơn, bỏ bài chờ duyệt quá 90 ngày. `--apply` mới ghi. Bài bị bỏ chỉ đổi trạng thái `retired`, không bị xóa.
@@ -92,7 +97,7 @@ Dọn bài học và nhận bài học của người khác (`src/sony_alpha_vie
 
 Đo mức thông minh:
 - `uv run alphaskill score [SỐ_NGÀY]` (`src/sony_alpha_viet/score.py`, cũng có trong `review_lessons` → `score`): miễn phí, tính từ nhật ký thật. Ba số: lỗi đã sửa bị lặp lại, bản dịch đạt ngay lần đầu, câu hỏi kho chưa trả lời được; so với khoảng thời gian liền trước. Kèm kiểm tra xem bộ nhớ hay quy tắc có làm hỏng lần sửa nào không.
-- `uv run alphaskill eval` (`src/sony_alpha_viet/evals.py`): mỗi lần sửa đã duyệt thành một bài kiểm tra, chạy bằng `claude plugin eval` có và không có skill; bài `new-*` giấu một số chuỗi đã duyệt khỏi bộ nhớ rồi hỏi lại như chuỗi mới. Gọi Claude thật, mặc định trần 5 USD. Bài kiểm tra sinh trong thư mục tạm vì có chuỗi riêng tư; chỉ dòng tổng kết ghi vào `evals.jsonl` ở dữ liệu riêng.
+- `uv run alphaskill eval` (`src/sony_alpha_viet/evals.py`): mỗi lần sửa đã duyệt thành một bài kiểm tra, chạy có và không có skill, với Claude (`claude plugin eval`), GPT (`--ai gpt`, qua `codex exec`) hoặc Gemini (`--ai gemini`), xem `evals_hosts.py`; bài `new-*` giấu một số chuỗi đã duyệt khỏi bộ nhớ rồi hỏi lại như chuỗi mới. Gọi model thật: trần 5 USD với Claude, 100 lượt gọi với GPT và Gemini. Bài kiểm tra sinh trong thư mục tạm vì có chuỗi riêng tư; chỉ dòng tổng kết ghi vào `evals.jsonl` ở dữ liệu riêng.
 - `evals/`: bộ nhỏ, công khai, viết tay, chạy trên `data-sample/` bằng `uv run alphaskill eval --public`. CI không chạy vì tốn hạn mức.
 - Đổi mô tả hoặc quy trình trong SKILL.md thì chạy lại `alphaskill eval` trước và sau.
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.0 — 2026-12-22
+- Chạy trên cả ba AI: Claude, GPT (Codex) và Gemini (Gemini CLI), chung một bộ nhớ trên cùng máy.
+  - Codex: thêm `.codex-plugin/`. Trước đây cài được nhưng máy chủ công cụ không khởi động, vì Codex không thay biến đường dẫn trong tham số.
+  - Gemini CLI không còn tự chặn extension từ lần mở thứ hai: môi trường Python nay nằm ngoài thư mục extension. Máy đang bị chặn cần gỡ rồi cài lại một lần.
+  - Tự học ở cả ba: nhắc ghi lại khi người dùng vừa sửa, và tự đẩy lên repo dữ liệu riêng khi phiên kết thúc. Codex hỏi có tin hai hook này không ở lần mở đầu tiên.
+  - Mỗi công cụ ghi rõ là đọc hay ghi. Trước đây Codex ở chế độ mặc định chặn cả việc tra thuật ngữ, và ChatGPT hỏi lại mỗi lần gọi.
+  - Dòng đầu hướng dẫn của máy chủ nói rõ khi nào dùng skill, vì đó là thứ duy nhất Codex đưa cho mô hình.
+- `alphaskill eval --ai gpt|gemini`: chấm GPT và Gemini trên chính những lỗi bạn đã sửa, có và không có skill. `last_eval` trong `alphaskill score` nay có một mục cho mỗi AI.
+- `alphaskill serve --login URL`: máy chủ có đăng nhập cho ứng dụng ChatGPT, Gemini, Claude, dùng dữ liệu của bạn ngay trên máy bạn. Hướng dẫn và điều kiện: `portable/README.md`.
+- Tài nguyên `references/` và `templates/` của máy chủ chỉ mở file trong đúng thư mục đó.
+
 ## 1.10.0 — 2026-12-22
 - Tổng kết hằng tuần (giai đoạn 5), không gọi model:
   - `alphaskill tidy`: gộp bài học trùng, bỏ bài cũ, bài trái với bài mới hơn và bài chờ duyệt quá lâu. Mặc định chỉ xem trước; không xóa bài nào.

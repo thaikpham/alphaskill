@@ -152,8 +152,8 @@ def check(args):
 
 # name: (handler, arguments, help) — the order here is the order of `alphaskill --help`
 COMMANDS = {
-    "serve": (serve, "[--http] [--read-only] [--host H] [--port P]",
-              "MCP server: stdio cho Claude Code / Gemini CLI; --http mở MCP ở /mcp và REST ở /v1/<tool>"),
+    "serve": (serve, "[--http] [--read-only] [--login URL] [--host H] [--port P]",
+              "MCP server cho Claude Code, Codex, Gemini CLI; --http mở /mcp và /v1; --login cho ứng dụng web"),
     "info": (info, "", "thư mục dữ liệu đang dùng và số lượng thuật ngữ, quy tắc, bộ nhớ dịch, ghi chú"),
     "agent": (agent, "[\"yêu cầu\"] [--model M] [--base-url URL] [--allow-write]",
               "agent Llama chạy trên máy (Ollama hoặc Llama API) dùng các tool MCP"),
@@ -161,8 +161,8 @@ COMMANDS = {
                      "gom bộ *_VN.xls thành file rà soát English | Vietnamese không trùng + mapping"),
     "obsidian": (obsidian, "export | import [--apply] | audit NOTE [--keyword K]", "đồng bộ với vault Obsidian"),
     "score": (score, "[SỐ_NGÀY]", "ba số đo từ nhật ký thật: lỗi đã sửa bị lặp lại, bản dịch đạt ngay lần đầu, câu hỏi kho chưa trả lời được"),
-    "eval": (evals, "[--list] [--public] [--model M] [--runs N] [--budget USD]",
-             "so kết quả có và không có skill trên chính những lỗi đã sửa (gọi Claude, tính vào hạn mức)"),
+    "eval": (evals, "[--ai claude|gpt|gemini] [--list] [--public] [--model M] [--runs N]",
+             "so kết quả có và không có skill trên chính những lỗi đã sửa (gọi model thật, tính vào hạn mức)"),
     "tidy": (tidy, "[--apply] [--days N] [--report FILE]", "gộp bài học trùng, bỏ bài cũ; mặc định chỉ xem trước"),
     "share": (share, "FILE [--import]", "ghi bài học của bạn ra file để tự gửi; --import nhận file người khác vào hàng chờ duyệt"),
     "build": (build, "[--check]", "sinh lại llms-*.txt và portable/ từ skill + data-sample (cần bản clone)"),

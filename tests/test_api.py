@@ -55,9 +55,13 @@ def test_mcp_endpoint(client):
     headers = {"accept": "application/json, text/event-stream", "content-type": "application/json"}
     init = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}
-    assert client.post("/mcp", json=init, headers=headers).status_code == 200
+    r = client.post("/mcp", json=init, headers=headers)
+    told = json.loads(r.text)["result"]["instructions"]
+    assert r.status_code == 200 and not [n for n in server.WRITE_TOOLS if n in told]  # never points the model at a tool that is not there
     r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, headers=headers)
-    names = {t["name"] for t in json.loads(r.text)["result"]["tools"]}
+    tools = json.loads(r.text)["result"]["tools"]
+    assert all(t["annotations"]["readOnlyHint"] for t in tools)  # ChatGPT asks before every call to a tool that does not say this
+    names = {t["name"] for t in tools}
     assert "search_knowledge" in names and "commit_memory" not in names
 
 

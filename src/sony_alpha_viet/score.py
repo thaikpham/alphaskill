@@ -84,4 +84,4 @@ def report(store, days: int = 30, now: str = "") -> dict:
     undone = broken(store)
     return {"days": days, "now": {**span(edges[0], edges[1]), "unanswered_questions": len(asked)}, "before": span(edges[1], edges[2]),
             "corrections_kept_by_engine": _rate(len(latest_corrections(store)) - len(undone), len(latest_corrections(store))),
-            **({"corrections_undone": undone} if undone else {}), **({"last_eval": evals[-1]} if evals else {})}
+            **({"corrections_undone": undone} if undone else {}), **({"last_eval": {e.get("ai", "claude"): e for e in evals}} if evals else {})}

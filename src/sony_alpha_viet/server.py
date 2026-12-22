@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from . import core, lessons, memory, blog
 from . import obsidian, paths, sync
@@ -16,9 +17,28 @@ from .core import Store
 # Ensure data dir on first run; an old full copy is split into plugin data + own part
 MIGRATION = ensure_data_dir()
 
+# Left out of a server open to the Internet: they write, or take a path on this machine.
+WRITE_TOOLS = ("record_term", "record_feedback", "record_lesson", "review_lessons", "remember_translation", "ban_term", "keep_english", "learn",
+               "disable_rule", "commit_memory", "xls_read", "xls_write", "xls_review", "xls_apply_agreed", "obsidian_export", "obsidian_import", "obsidian_audit_note", "ingest_docs", "ingest_helpguide", "add_knowledge", "colorlab_pack")
+# What each host needs to know before it runs a tool. Without this Codex and ChatGPT treat even a lookup as a write and stop to ask, every time.
+READS_FILES = ("xls_read",)
+MAY_REPLACE_FILES = ("xls_write", "xls_review", "xls_apply_agreed", "obsidian_export", "obsidian_import", "obsidian_audit_note", "colorlab_pack", "colorlab_html")
+USES_THE_WEB = ("ingest_helpguide", "citation_checker")
+
+
+def hints(name: str) -> ToolAnnotations:
+    """The other write tools add to the user's own data, which git keeps: nothing is lost, so no question each time."""
+    if name not in WRITE_TOOLS + MAY_REPLACE_FILES or name in READS_FILES:
+        return ToolAnnotations(readOnlyHint=True, openWorldHint=name in USES_THE_WEB)
+    return ToolAnnotations(readOnlyHint=False, destructiveHint=name in MAY_REPLACE_FILES, openWorldHint=name in USES_THE_WEB)
+
+
+# Codex shows the model only the first 250 characters of this, and of the skill only its name: say here when to use both.
+WHEN = "Tiếng Việt cho máy ảnh Sony Alpha: dịch menu, hướng dẫn; viết, audit blog; trả lời học viên, giáo án. Kể cả một câu ngắn: "
+FIRST = WHEN + 'đọc skill sony-alpha-viet, gọi get_guidelines(section="lessons") rồi mới trả lời; người dùng sửa thì gọi record_lesson.'
+
 mcp = FastMCP("sony-alpha-viet", instructions=(
-    "Sony Alpha máy ảnh dịch menu sang tiếng Việt + hỗ trợ viết blog/tài liệu. "
-    "\n\n"
+    FIRST + "\n\n"
     "**Quy trình A: Menu (OSD)**: get_guidelines → prepare_batch (tra bộ nhớ dịch + thuật ngữ) → dịch "
     "→ check_translation cho từng chuỗi → sửa đến khi ok. "
     "Bản tự dịch: remember_translation (lưu nháp). Khi người dùng duyệt: remember_translation(approved=True) hoặc record_term; "
@@ -51,7 +71,7 @@ def tool(fn):
                 return fn(*args, **kwargs)
             finally:
                 store.mark_current()
-    return mcp.tool()(wrapper)
+    return mcp.tool(annotations=hints(fn.__name__))(wrapper)
 
 
 def _layout(max_width, font_w, font_h, rows, linefeed):
@@ -443,7 +463,7 @@ def _get_skill_root() -> Path:
 def reference_resource(name: str) -> str:
     """Skill reference files (glossary-vi, writing-style-vi, seo-aio-checklist, etc)."""
     ref_file = _get_skill_root() / "references" / name
-    if ref_file.exists():
+    if Path(name).name == name and ref_file.is_file():  # a name, never a way out of the folder
         return ref_file.read_text(encoding="utf-8")
     return ""
 
@@ -451,7 +471,7 @@ def reference_resource(name: str) -> str:
 def template_resource(name: str) -> str:
     """Skill templates (blog-post-template, faq-schema)."""
     tpl_file = _get_skill_root() / "templates" / name
-    if tpl_file.exists():
+    if Path(name).name == name and tpl_file.is_file():  # a name, never a way out of the folder
         return tpl_file.read_text(encoding="utf-8")
     return ""
 
@@ -632,12 +652,13 @@ def add_knowledge(note: str, text: str, section: str = "Câu hỏi học viên h
     return {**res, **({"answered_questions": answered} if answered else {})}
 
 
-PUBLIC = False  # set by make_public(): callers' file paths are never read or written
+PUBLIC = False  # set by make_public(): nothing of the user is shown or recorded
+OWN_FILES = True  # off when the caller may be elsewhere (make_public, private.make_private): file paths in arguments are never read or written
 
 
 def _md_source(source: str) -> tuple[str, Path | None]:
     """Markdown text, or a path to a .md file (relative paths resolve against the Obsidian vault folder)."""
-    if not PUBLIC and "\n" not in source and len(source) < 500:
+    if OWN_FILES and "\n" not in source and len(source) < 500:
         for cand in (Path(source).expanduser(), *([obsidian.vault_dir() / source] if obsidian._cfg().get("vault") else [])):
             if cand.is_file():
                 return cand.read_text(encoding="utf-8"), cand
@@ -665,7 +686,7 @@ def colorlab_html(source: str, out: str = "", fragment: bool = False) -> dict:
     text, path = _md_source(source)
     r = colorlab.md_to_article(text)
     html = render_article(r["article"], standalone=not fragment)
-    target = None if PUBLIC else Path(out).expanduser() if out else (path.with_name(r["article"]["id"] + (".fragment" if fragment else "") + ".html") if path else None)
+    target = None if not OWN_FILES else Path(out).expanduser() if out else (path.with_name(r["article"]["id"] + (".fragment" if fragment else "") + ".html") if path else None)
     if target is None:
         return {"html": html, "problems": r["problems"], "notes": r["notes"]}
     target.write_text(html, encoding="utf-8")
@@ -699,19 +720,23 @@ def colorlab_pack(sources: list[str], name: str, repo: str = "", overwrite: bool
     return out
 
 
-WRITE_TOOLS = ("record_term", "record_feedback", "record_lesson", "review_lessons", "remember_translation", "ban_term", "keep_english", "learn",
-               "disable_rule", "commit_memory", "xls_read", "xls_write", "xls_review", "xls_apply_agreed", "obsidian_export", "obsidian_import", "obsidian_audit_note", "ingest_docs", "ingest_helpguide", "add_knowledge", "colorlab_pack")
-
-
 def make_public() -> None:
     """Mode for a server open to the Internet: drop write tools, never touch callers' file paths,
     never fetch URLs taken from callers' text (citation_checker then reports tiers only)."""
     import os
-    global PUBLIC
-    PUBLIC = True
+    global PUBLIC, OWN_FILES
+    PUBLIC, OWN_FILES = True, False
     os.environ["SONY_VN_NO_NET"] = "1"
     for name in WRITE_TOOLS:
         mcp._tool_manager._tools.pop(name, None)
+    for name, t in mcp._tool_manager._tools.items():  # what is left ignores file paths here
+        t.annotations = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+    mcp._mcp_server.instructions = (
+        WHEN + "tra bằng các tool ở đây trước khi trả lời, đừng trả lời theo trí nhớ.\n\n"
+        "**Menu**: get_guidelines(section=\"locked_terms\") → prepare_batch → dịch → check_translation cho từng chuỗi, sửa đến khi ok.\n\n"
+        "**Bài viết, tài liệu**: lookup_prose_term cho thuật ngữ → viết → blog_audit, sửa theo kết quả (Đạt từ 80 điểm) → faq_schema nếu cần JSON-LD.\n\n"
+        "**Câu hỏi nhiếp ảnh, giáo án**: search_knowledge → get_knowledge, trả lời theo note và nêu tên note.\n\n"
+        "Máy chủ này chỉ đọc và không lưu gì: người dùng sửa bản dịch hay câu văn thì làm theo trong cuộc trò chuyện này, đừng hứa sẽ nhớ cho lần sau.")
 
 
 def main():
@@ -723,7 +748,12 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--read-only", action="store_true", help="tắt các tool ghi dữ liệu và đọc/ghi file (nên bật khi mở ra Internet)")
+    ap.add_argument("--login", default="", metavar="https://TÊN-MIỀN", help="mở cho ứng dụng ChatGPT, Gemini, Claude với dữ liệu của bạn, có đăng nhập")
+    ap.add_argument("--app", action="append", default=[], metavar="TÊN-MIỀN", help="với --login: cho thêm một ứng dụng được đăng nhập")
     a = ap.parse_args()
+    if a.login:
+        from . import private
+        return private.serve(a.login, a.host, a.port, tuple(a.app))
     if a.read_only:
         make_public()
     elif a.host not in ("127.0.0.1", "localhost", "::1"):

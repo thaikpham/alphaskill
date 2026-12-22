@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -220,14 +221,16 @@ FIX = user("Câu mở bài nghe gượng, sửa lại thành: Máy nặng 658 g.
 FILE = {"type": "attachment", "attachment": {"type": "edited_text_file", "filename": "/x/bai.md"}}
 
 
-def stop(tmp_path, lines, **event):
+def stop(tmp_path, lines, host="claude", **event):
     p = tmp_path / "t.jsonl"
     p.write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in lines) + '\n{"type":"user","mess', encoding="utf-8")
     env = {"PATH": "/usr/bin:/bin", **event.pop("env", {})}
-    r = subprocess.run([sys.executable, str(ROOT / "hooks/stop.py")], input=json.dumps({"transcript_path": str(p), "stop_hook_active": False, **event}),
+    r = subprocess.run([sys.executable, str(ROOT / "hooks/stop.py"), *([host] if host != "claude" else [])], input=json.dumps({"transcript_path": str(p), "stop_hook_active": False, **event}),
                        capture_output=True, text=True, encoding="utf-8", env=env)
     assert r.returncode == 0 and not r.stderr
-    return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout else ""
+    out = json.loads(r.stdout) if r.stdout else {}
+    assert host == "claude" or not out or out["decision"] == "block"
+    return out.get("reason") or out.get("hookSpecificOutput", {}).get("additionalContext", "")
 
 
 @pytest.mark.parametrize("turn", [
@@ -256,6 +259,75 @@ def test_stop_never_loops_and_ignores_other_sessions(tmp_path):
     assert stop(tmp_path, USED + [FIX], transcript_path=str(tmp_path / "missing.jsonl")) == ""
 
 
-def test_plugin_declares_the_hook():
-    d = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
-    assert "hooks/stop.py" in d["hooks"]["Stop"][0]["hooks"][0]["command"] and "SessionEnd" in d["hooks"]
+# Codex and Gemini CLI write other transcripts; the lines below are cut from real ones (codex 0.179, gemini 0.74).
+def codex(*turns):
+    out = []
+    for text, *tools in turns:
+        out += [{"type": "event_msg", "payload": {"type": "task_started", "turn_id": "t"}},
+                {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "<environment_context> sửa lại"}]}},
+                {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "# AGENTS.md instructions\nkhông được dùng"}]}},
+                {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": text}]}}]
+        out += [{"type": "response_item", "payload": {"type": "function_call", "name": n, "namespace": "mcp__sony_alpha_viet", "arguments": "{}"}} for n in tools]
+    return out
+
+
+def gemini(*turns):
+    out = []
+    for text, *tools in turns:
+        out += [{"type": "user", "content": [{"text": text}]}, {"$set": {"lastUpdated": "x"}}]
+        out += [{"type": "gemini", "content": "", "toolCalls": [{"name": "mcp_sony-alpha-viet_" + n, "args": {}}]} for n in tools]
+        out += [{"type": "user", "content": [{"functionResponse": {"name": "x", "response": {"output": "Sai rồi, sửa lại"}}}]}] if tools else []
+    return out
+
+
+@pytest.mark.parametrize("host, write", [("codex", codex), ("gemini", gemini)])
+def test_the_other_hosts_get_the_same_reminder(tmp_path, host, write):
+    fix = FIX["message"]["content"]
+    ask = lambda *turns, **event: stop(tmp_path, write(*turns), host, prompt=turns[-1][0], **event)
+    used = ("Viết bài về A7 IV", "blog_audit")
+    assert "record_lesson" in ask(used, (fix,)) and "record_lesson" in ask(used, (fix, "lookup_term"))
+    assert ask(used, (fix, "record_lesson")) == "" and ask(used, (fix, "record_feedback")) == ""  # recorded already
+    assert "record_lesson" in ask(("ghi nhé", "record_lesson"), (fix,))  # an earlier turn's record does not count
+    assert ask(used, ("Viết tiếp phần FAQ",)) == "" and ask(used, (fix,), ("Giờ làm bài khác",)) == ""
+    assert ask(("Sửa code",), (fix,)) == ""  # the plugin was not used in this session
+    assert ask(used, (fix,), stop_hook_active=True) == ""
+
+
+def test_codex_calls_made_from_a_script_count(tmp_path):
+    done = {"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "McpToolCall", "server": "sony-alpha-viet", "tool": "record_lesson"}}}
+    turns = codex(("Viết bài", "blog_audit"), (FIX["message"]["content"],))
+    assert stop(tmp_path, turns, "codex") and stop(tmp_path, turns + [done], "codex") == ""
+
+
+def test_every_host_declares_both_hooks():
+    load = lambda f: json.loads((ROOT / f).read_text(encoding="utf-8"))
+    command = lambda hooks, event: hooks[event][0]["hooks"][0]["command"]
+    claude, codex_hooks = load(".claude-plugin/plugin.json")["hooks"], load(load(".codex-plugin/plugin.json")["hooks"])["hooks"]
+    shared = load("hooks/hooks.json")["hooks"]  # read by Gemini CLI and Claude Code alike; Claude Code skips AfterAgent
+    assert command(claude, "Stop").endswith('/hooks/stop.py"') and command(codex_hooks, "Stop").endswith('/hooks/stop.py" codex')
+    assert command(shared, "AfterAgent").endswith('/hooks/stop.py" gemini')
+    assert "session_end.py" in command(codex_hooks, "SessionEnd") and codex_hooks["SessionEnd"][0]["hooks"][0]["timeout"] <= 3
+    # each host fills in its own variable and the shell drops the other: one entry, and never two pushes in Claude Code
+    assert command(shared, "SessionEnd") == 'python3 "${CLAUDE_PLUGIN_ROOT}${extensionPath}/hooks/session_end.py"' and "SessionEnd" not in claude
+
+
+def test_session_end_leaves_a_gemini_extension_untouched(tmp_path):
+    """Gemini CLI blocks an extension whose folder got new files, so the push must use the environment outside it."""
+    ext, log = tmp_path / ".gemini/extensions/sony-alpha-viet", tmp_path / "log"
+    (ext / "hooks").mkdir(parents=True)
+    for f in ("hooks/session_end.py", "gemini-extension.json"):
+        (ext / f).write_bytes((ROOT / f).read_bytes())
+    (tmp_path / "uv").write_text(f'#!/bin/sh\necho "$UV_PROJECT_ENVIRONMENT|$PYTHONDONTWRITEBYTECODE|$*" > {log}.tmp; mv {log}.tmp {log}\n')
+    (tmp_path / "uv").chmod(0o755)
+
+    def end():
+        log.unlink(missing_ok=True)
+        subprocess.run([sys.executable, str(ext / "hooks/session_end.py")], check=True, env={"PATH": f"{tmp_path}:/usr/bin:/bin"})
+        for _ in range(100):
+            if log.exists():
+                return log.read_text().strip().split("|")
+            time.sleep(0.05)
+    assert end()[:2] == ["", ""]  # any other host: uv's own default
+    (ext / ".gemini-extension-install.json").write_text("{}")
+    venv, no_cache, args = end()
+    assert Path(venv).resolve() == (tmp_path / ".gemini/sony-alpha-viet/venv").resolve() and no_cache == "1" and args.endswith("sony_alpha_viet.sync end")

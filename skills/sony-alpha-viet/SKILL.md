@@ -27,6 +27,7 @@ Bốn chế độ, mỗi chế độ một chuẩn thuật ngữ. **Xác định
 
 ## Đọc trước khi làm (bắt buộc)
 - **Bài học của người dùng, kể cả khi chỉ viết một câu:** `mcp__sony-alpha-viet__get_guidelines(section="lessons")`, rồi làm theo mọi mục hợp với chế độ và chủ đề. Học cách sửa, không chép số liệu hay tên máy trong ví dụ sang bài khác. Yêu cầu ngắn thì chỉ cần bước này và tra thuật ngữ, không phải đọc hết các file dưới.
+- Tên công cụ đổi theo nơi chạy, phần cuối giữ nguyên: `mcp__sony-alpha-viet__lookup_term` trong Codex là `mcp__sony_alpha_viet__lookup_term` (tìm trong `ALL_TOOLS`), trong Gemini CLI là `mcp_sony-alpha-viet_lookup_term`.
 - Mọi chế độ: `references/glossary-vi.md`, `references/writing-style-vi.md`.
 - Chế độ A: `references/sony-menu-terms.md` (quy trình + MCP + giới hạn firmware) và `references/persona-review.md` (**kiểm tra chéo 4 persona, bắt buộc**).
 - Chế độ C: `templates/blog-post-template.md`, `references/seo-aio-checklist.md`, `templates/faq-schema.json`. Bài đăng lên alphacolorlab.com: thêm `references/colorlab-vi.md` (khối nội dung và luật riêng của site).
