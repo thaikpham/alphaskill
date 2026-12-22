@@ -1,6 +1,6 @@
 {
   "name": "sony-alpha-viet",
-  "version": "1.4.0",
+  "version": "1.5.1",
   "description": "Claude Code plugin: dịch menu máy ảnh Sony sang tiếng Việt thuần Việt + hỗ trợ viết blog/tài liệu tiếng Việt chuẩn SEO/AIO (AIO-first)",
   "author": {
     "name": "Pham Khang Thai",
@@ -32,5 +32,17 @@
       ],
       "env": {}
     }
+  },
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session_end.py\""
+          }
+        ]
+      }
+    ]
   }
 }

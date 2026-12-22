@@ -1,7 +1,22 @@
 # Changelog
 
-## Unreleased
+## 1.5.1 — 2026-12-22
+- `data-sample/`: 46 ghi chú kiến thức và các quyết định thuật ngữ ngày 26/11/2026.
+
+## 1.5.0 — 2026-12-22
+- Giữ bộ nhớ và cập nhật tới máy đã cài (giai đoạn 2):
+  - Thư mục dữ liệu tự tạo chỉ còn phần người dùng đã học; dữ liệu gốc đọc từ plugin nên cập nhật plugin là có ngay. Bản chép cũ tự tách ở lần chạy đầu, có bản sao lưu bên cạnh. Bộ đầy đủ (alphaskill-data) không đổi.
+  - Module `sync.py`, `merge.py`: kéo khi server khởi động, đẩy khi `commit_memory` và khi phiên kết thúc (hook `SessionEnd`), gộp theo từng mục khi hai máy cùng sửa. Tắt bằng `SONY_VN_SYNC=0`.
+  - **Đổi hành vi:** `commit_memory` tự đẩy lên remote của repo dữ liệu riêng (`push=False` để chỉ commit); chạy được trên máy chưa cấu hình tên git. `data_info` thêm `sync`, `own_layer`.
+  - ID mới của quy tắc tự học và bộ nhớ dịch không còn theo số thứ tự, để hai máy không cấp trùng.
+  - `scripts/version.py`: CI chặn khi đổi file đi kèm plugin mà không tăng phiên bản hoặc các manifest lệch số; `publish.sh` tự tăng.
 - `core.rebreak`: thử **xuống dòng lại** (cùng chữ) trước khi rút gọn. Line Feed Off giữ ngắt câu sẵn có nếu được, dòng "Khe 1/2" đứng riêng, tránh dòng một chữ; Line Feed On bỏ ngắt dòng thủ công. `suggest_short` đưa phương án này lên đầu; `xls_apply_agreed` dùng nó trước khi coi AGREED là tràn khung (thống kê `rebroken`, AV ghi "Line breaks re-arranged to fit the frame"). Lượt rà 247 dòng cần kiểm SonyTool ngày 26/11/2026: 89 dòng chỉ cần xuống dòng lại. `sony-menu-terms.md` thêm quy trình rút gọn danh sách SonyTool và các quyết định khung hẹp ngày 26/11.
+- Vòng tự học an toàn (giai đoạn 1), module `learning.py`:
+  - Quy tắc cần ≥ 2 chuỗi tiếng Anh khác nhau, chỉ áp cho cụm tiếng Anh chung (`en_scope`, `en_requires`), và được chạy thử trên glossary cùng bản dịch đã duyệt trước khi bật. Không qua thì nằm ở `learn().pending`; người dùng quyết bằng `learn(approve=…)` / `learn(reject=…)`. Trái thuật ngữ khóa thì không duyệt được.
+  - `record_feedback`: `always=True` chỉ xét chính lần sửa đó; người dùng sửa ngược thì quy tắc tự học gây lỗi tự tắt (`auto_disabled`).
+  - **Đổi hành vi:** `remember_translation` mặc định lưu nháp `ai-draft`; thêm `approved=True` khi người dùng đã duyệt. Nháp không ghi đè bản duyệt, không là `exact_match`, không vào `consistency_report` và `tm_diff`.
+  - **Đổi hành vi:** `locked_term` là lỗi (`ok=False`), không còn là cảnh báo. Quy tắc tự học không được làm mất thuật ngữ khóa có trong chuỗi tiếng Anh.
+  - `review_memory` thêm `learned_rules_contradict_approved` và `ai_drafts`. `export_public_data.py` bỏ quy tắc có `en_scope` và trường bằng chứng.
 - `xls_apply_agreed` (module `xls/agreed.py`): áp bảng thuật ngữ đã chốt (English, Vietnamese, AGREED) vào cả thư mục `*_VN.xls`, chỉ ghi AN/AU/AV theo quy tắc đã dùng cho bộ ILDC ①–⑧ ngày 26/11/2026: đề xuất mới, `| Review 2:` cho đề xuất cũ, xóa đề xuất khi AGREED trùng bản hiện tại, dòng có thể tràn khung bỏ qua (liệt kê CSV) hoặc ghi kèm "Width to be confirmed with SonyTool". `sony-menu-terms.md` ghi quy trình, gồm cả cách làm trên bản Google Sheets và file gộp EN_JP_VN.
 - Thuật ngữ và văn phong từ bảng All Terms (7.826 chuỗi) có trainer Sony sửa, người dùng duyệt 25/11/2026. Áp cho dữ liệu bằng `scripts/migrate_2026_11_25.py <thư mục data>` (chạy lại nhiều lần không sao).
   - Đổi thuật ngữ khóa: Recording Media = **thẻ ghi** (thay quyết định 16/11; Memory Card, Media, Rec. Media Settings vẫn là thẻ nhớ); My Dial = **vòng xoay của tôi**; Developer Tools = **công cụ nhà phát triển**; Mass Storage giữ tiếng Anh (tắt quy tắc r078 "Lưu trữ"); tên tính năng ghép Preset dịch **đặt trước** (Lấy nét/zoom đặt trước, Cân bằng trắng đặt trước), Preset đứng riêng vẫn giữ tiếng Anh.

@@ -53,7 +53,8 @@ def review_folder(folder: str, out_csv: str = "") -> dict:
     store = core.Store()
     tm = {}
     for e in store.tm:
-        tm.setdefault(e["id"], e)
+        if not core.is_draft(e):
+            tm.setdefault(e["id"], e)
     files = sorted(Path(folder).glob("*TranslationCheck_VN.xls"))
     rows, found = [], []
     for f in files:

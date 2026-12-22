@@ -64,7 +64,9 @@ def test_memory_and_learning(env):
         memory.record_feedback(s, en, "Thiết đặt ống kính", "Cài đặt ống kính", reason="test")
     # Must call learn() explicitly to promote rules (after 2 corrections)
     memory.learn(s, min_count=2)
-    assert core.apply_rules(s, "Thiết đặt màn hình", "Monitor Setting")["text"] == "Cài đặt màn hình"
+    # both corrections are about "Lens Reset": the rule stays there and leaves other strings alone
+    assert core.apply_rules(s, "Thiết đặt ống kính 2", "Lens Reset 2")["text"] == "Cài đặt ống kính 2"
+    assert core.apply_rules(s, "Thiết đặt màn hình", "Monitor Setting")["text"] == "Thiết đặt màn hình"
     assert core.search_tm(s, "Lens Reset")[0]["vi"] == "Cài đặt ống kính"
 
 
@@ -144,12 +146,12 @@ def test_remember_translation_keeps_each_icon(env, tmp_path):
     _seed_tm(tmp_path, [("<cE662>Focus Area", "<cE662>Vùng nét"), ("<cE6B1>Focus Area", "<cE6B1>Vùng nét"),
                         ("<cE628>Zoom<cE62B>", "<cE628>Zoom<cE62B>")])
     s = core.Store()
-    memory.remember_translation(s, "<cE662>Focus Area", "<cE662>Vùng lấy nét")
+    memory.remember_translation(s, "<cE662>Focus Area", "<cE662>Vùng lấy nét", status="user-approved")
     vis = {e["en"]: e["vi"] for e in s.tm}
     assert vis["<cE662>Focus Area"] == "<cE662>Vùng lấy nét" and vis["<cE6B1>Focus Area"] == "<cE6B1>Vùng lấy nét"
-    memory.remember_translation(s, "<cE62A>Zoom", "<cE62A>Zoom")
+    memory.remember_translation(s, "<cE62A>Zoom", "<cE62A>Zoom", status="user-approved")
     assert {e["en"]: e["vi"] for e in s.tm}["<cE628>Zoom<cE62B>"] == "<cE628>Zoom<cE62B>"
-    memory.remember_translation(s, "<cE6B1>Focus Area", "<cE6B1>Vùng LN", tm_id="T1")
+    memory.remember_translation(s, "<cE6B1>Focus Area", "<cE6B1>Vùng LN", tm_id="T1", status="user-approved")
     vis = {e["en"]: e["vi"] for e in s.tm}
     assert vis["<cE6B1>Focus Area"] == "<cE6B1>Vùng LN" and vis["<cE662>Focus Area"] == "<cE662>Vùng lấy nét"
 
@@ -159,7 +161,7 @@ def test_remember_translation_respects_separately_shortened_rows(env, tmp_path):
     _seed_tm(tmp_path, [("<cE662>Custom Key Z. Speed", "<cE662>Tốc độ bằng nút"), ("Custom Key Z. Speed", "Tốc độ thu phóng bằng nút"),
                         ("<cE6B1>Custom Key Z. Speed", "<cE6B1>Tốc độ bằng nút")])
     s = core.Store()
-    r = memory.remember_translation(s, "Custom Key Z. Speed", "Tốc độ zoom nút", "test")
+    r = memory.remember_translation(s, "Custom Key Z. Speed", "Tốc độ zoom nút", "test", status="user-approved")
     vis = {e["en"]: e["vi"] for e in s.tm}
     assert vis["Custom Key Z. Speed"] == "Tốc độ zoom nút"
     assert vis["<cE662>Custom Key Z. Speed"] == "<cE662>Tốc độ bằng nút" and len(r["kept_own_translation"]) == 2
@@ -257,7 +259,7 @@ def test_audit_locked_term_fires(env, tmp_path):
     (tmp_path / "data" / "glossary.json").write_text(json.dumps(gl, ensure_ascii=False), encoding="utf-8")
     s = core.Store()
     a = core.audit(s, "Active", "Hoạt động")
-    assert any(i["type"] == "locked_term" and i.get("severity") == "warn" for i in a["issues"])
+    assert any(i["type"] == "locked_term" for i in a["issues"]) and not a["ok"]
 
 
 def test_audit_locked_term_ok_when_vi_matches(env, tmp_path):

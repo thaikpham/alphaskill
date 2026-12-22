@@ -1,6 +1,7 @@
 """Rules engine, audit, OSD width estimate and translation-memory search for Sony Vietnamese OSD menus."""
 from __future__ import annotations
 
+import copy
 import difflib
 import json
 import os
@@ -8,7 +9,8 @@ import re
 import unicodedata
 from collections import defaultdict
 
-from .paths import DATA
+from . import merge
+from .paths import DATA, base_for
 
 TOKEN_RE = re.compile(r"<c[0-9A-Fa-f]+>|\$\{[^}]*\}")
 ICON_PREFIX_RE = re.compile(r"^((?:<c[0-9A-Fa-f]+>\s*)*)(.*)$", re.S)
@@ -29,8 +31,8 @@ def nfc(s: str | None) -> str:
     return unicodedata.normalize("NFC", s or "")
 
 
-def _load(name, default):
-    p = DATA / name
+def _load(name, default, root=None):
+    p = (root or DATA) / name
     if not p.exists():
         return default
     if name.endswith(".jsonl"):
@@ -41,10 +43,7 @@ def _load(name, default):
 def _save(name, obj):
     p = DATA / name
     tmp = p.with_suffix(p.suffix + ".tmp")
-    if name.endswith(".jsonl"):
-        tmp.write_text("".join(json.dumps(o, ensure_ascii=False) + "\n" for o in obj), encoding="utf-8")
-    else:
-        tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.write_text(merge.dumps(name, obj), encoding="utf-8")
     tmp.replace(p)
 
 
@@ -53,6 +52,7 @@ def _append(name, obj):
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
+DRAFT = "ai-draft"  # TM status of an AI translation nobody approved yet
 DATA_FILES = ("glossary.json", "rules.json", "exceptions.json", "tm.jsonl", "feedback.jsonl", "keep_english.json")
 
 
@@ -85,12 +85,19 @@ class Store:
         self._stamp = _stamp()
 
     def reload(self):
-        self.glossary = _load("glossary.json", [])
-        self.rules = _load("rules.json", {"substitutions": [], "exact": {}, "banned": []})
-        self.exceptions = _load("exceptions.json", {})
+        base = base_for(DATA)  # plugin data under the user's own layer; None when DATA is a complete data set
+        self._base = {n: _load(n, d, base) for n, d in (("glossary.json", []), ("rules.json", {}), ("exceptions.json", {}),
+                                                        ("keep_english.json", []))} if base else {}
+        # overlay() shares item dicts with the plugin part and decisions edit items in place, so it gets its own copy
+        both = lambda name, own: merge.overlay(name, copy.deepcopy(self._base[name]), own) if base else own
+        self.glossary = both("glossary.json", _load("glossary.json", []))
+        self.rules = both("rules.json", _load("rules.json", {}))
+        for k, empty in (("substitutions", []), ("exact", {}), ("banned", [])):
+            self.rules.setdefault(k, empty)
+        self.exceptions = both("exceptions.json", _load("exceptions.json", {}))
         self.tm = _load("tm.jsonl", [])
         self.feedback = _load("feedback.jsonl", [])
-        self.keep = _load("keep_english.json", [])
+        self.keep = both("keep_english.json", _load("keep_english.json", []))
         self.allow = set()
         for k, v in self.exceptions.items():
             if isinstance(v, list):
@@ -129,18 +136,21 @@ class Store:
                 pass
 
     # ---------- persistence helpers ----------
+    def _save_own(self, name, obj):
+        _save(name, merge.own_part(name, self._base[name], obj) if self._base else obj)
+
     def save_glossary(self):
         self.glossary.sort(key=lambda g: g["en"].lower())
-        _save("glossary.json", self.glossary)
+        self._save_own("glossary.json", self.glossary)
 
     def save_rules(self):
-        _save("rules.json", self.rules)
+        self._save_own("rules.json", self.rules)
 
     def save_tm(self):
         _save("tm.jsonl", self.tm)
 
     def save_keep_english(self):
-        _save("keep_english.json", self.keep)
+        self._save_own("keep_english.json", self.keep)
 
 
 def _key(en: str) -> str:
@@ -149,6 +159,16 @@ def _key(en: str) -> str:
 
 def _cap(s: str) -> str:
     return s[:1].upper() + s[1:]
+
+
+def is_approved(row: dict) -> bool:
+    """TM row the user (or an approved Sony delivery) signed off."""
+    return (row.get("status") or "").startswith(("approved", "user"))
+
+
+def is_draft(row: dict) -> bool:
+    """TM row saved by the AI and not reviewed yet: shown as a hint, never trusted as an approved translation."""
+    return (row.get("status") or "") == DRAFT
 
 
 # ---------------- OSD width estimate ----------------
@@ -301,15 +321,67 @@ def _apply_keep_english(vi: str, en: str, keep_entries: list) -> str:
 
 
 # ---------------- rules engine ----------------
+def rule_in_scope(rule: dict, en: str) -> bool:
+    """A rule with en_requires only applies when the English source matches it."""
+    return not rule.get("en_requires") or re.search(rule["en_requires"], en or "") is not None
+
+
+def substitute(rx: re.Pattern, rep: str, vi: str) -> str:
+    """rx.sub that keeps the capital at the start of a label or sentence."""
+    def f(mm):
+        out = mm.expand(rep)
+        pre = mm.string[: mm.start()]
+        at_start = re.fullmatch(r"(?:<c[0-9A-Fa-f]+>\s*)*[\"“]?", pre) is not None or re.search(r"([.?!:]\s*\n?|[\"“(])$", pre)
+        if at_start and mm.group(0)[:1].isupper() and not out[:1].isupper():
+            out = _cap(out)
+        return out
+    return rx.sub(f, vi)
+
+
+def _forms(g: dict) -> set[str]:
+    return {nfc(x).lower() for x in (g["vi"], g.get("short") or "") if x}
+
+
+def _count_form(form: str, vi: str) -> int:
+    return len(re.findall(r"(?<!\w)" + re.escape(form) + r"(?!\w)", vi))
+
+
+def locked_terms_in(store: Store, en: str) -> list[tuple[dict, int]]:
+    """Locked terms the English source really uses, with their number of occurrences. Longest term first, so "Shutter" inside
+    "Shutter Button" (nút chụp) does not ask for "màn trập". An unlocked longer term hides a nested one only when its own
+    translation does not use the locked form ("Touch Shutter" = chạm chụp hides Shutter, "Shutter Type" = loại màn trập does not)."""
+    flat = lambda s: re.sub(r"[\s\-_/]+", " ", TOKEN_RE.sub("\0", s).lower())  # "Shutter\nButton", "Shutter-Button" are the same term
+    low = flat(en or "")
+    hits = sorted((g for g in store.glossary if len(g["en"]) > 1 and flat(g["en"]) in low), key=lambda g: (-len(g["en"]), not g.get("locked")))
+    out = []
+    for i, g in enumerate(hits):
+        rx = re.compile(r"(?<![a-z])" + re.escape(flat(g["en"])) + r"(?![a-z])")
+        if not g.get("locked"):
+            nested = [x for x in hits[i + 1:] if x.get("locked") and flat(x["en"]) in flat(g["en"])]
+            if not nested or any(_count_form(f, nfc(g["vi"]).lower()) for x in nested for f in _forms(x)):
+                continue
+        low, n = rx.subn(lambda m: "\0" * len(m.group(0)), low)
+        if n and g.get("locked"):
+            out.append((g, n))
+    return out
+
+
+def lost_locked_terms(store: Store, en: str, before: str, after: str) -> list[dict]:
+    """Locked terms of the source whose approved form is in `before` but no longer (often enough) in `after`."""
+    b, a = nfc(before).lower(), nfc(after).lower()
+    total = lambda g, s: sum(_count_form(f, s) for f in _forms(g))
+    return [g for g, n in locked_terms_in(store, en) if min(total(g, b), n) > min(total(g, a), n)]
+
+
 def apply_rules(store: Store, vi: str, en: str = "", layout: dict | None = None) -> dict:
     """Apply exact-string rules and regex substitutions (with width-driven fallback)."""
     vi = nfc(vi)
     m = ICON_PREFIX_RE.match(en or "")
     core_en = m.group(2).strip() if m else ""
     pre_vi = ICON_PREFIX_RE.match(vi).group(1)
-    applied = []
+    applied, blocked = [], {}
     exact = store.rules.get("exact", {})
-    approved = {store.tm[i]["vi"] for i in store.tm_by_en.get(_key(en), []) if store.tm[i].get("status", "").startswith(("approved", "user"))}
+    approved = {store.tm[i]["vi"] for i in store.tm_by_en.get(_key(en), []) if is_approved(store.tm[i])}
     if vi in approved:  # an approved (possibly width-shortened) form is never rewritten
         return _finish(vi, vi, [], layout, en)
     if core_en in exact and exact[core_en] and not (layout and fit(pre_vi + exact[core_en], **effective_layout(en, layout))["verdict"] == "OVER"):
@@ -322,22 +394,19 @@ def apply_rules(store: Store, vi: str, en: str = "", layout: dict | None = None)
         v = vi
         used = []
         for s, rx in store._compiled:
-            if s.get("en_requires") and not re.search(s["en_requires"], en or ""):
+            if not rule_in_scope(s, en):
                 continue
-            rep = s["replace"] if level == 0 or not s.get("fallback") else s["fallback"]
-
-            def f(mm, rep=rep):
-                out = mm.expand(rep)
-                pre = mm.string[: mm.start()]
-                at_start = re.fullmatch(r"(?:<c[0-9A-Fa-f]+>\s*)*[\"“]?", pre) is not None or re.search(r"([.?!:]\s*\n?|[\"“(])$", pre)
-                if at_start and mm.group(0)[:1].isupper() and not out[:1].isupper():
-                    out = _cap(out)
-                return out
-
-            nv = rx.sub(f, v)
-            if nv != v:
-                used.append(s["id"])
-                v = nv
+            nv = substitute(rx, s["replace"] if level == 0 or not s.get("fallback") else s["fallback"], v)
+            if nv == v:
+                continue
+            # A learned rule never removes a locked term. Built-in rules are curated and may do so on purpose
+            # (r051 shortens "(màn trập điện tử)", r033 rewrites "Zoom vào/ra").
+            lost = lost_locked_terms(store, en, v, nv) if s.get("source") == "learned" else []
+            if lost:
+                blocked[s["id"]] = [g["en"] for g in lost]
+                continue
+            used.append(s["id"])
+            v = nv
         mo = ICON_PREFIX_RE.match(vi)
         mn = re.match(r"^((?:<c[0-9A-Fa-f]+>\s*)*)(.)(.*)$", v, re.S)
         if mo and mo.group(2)[:1].isupper() and mn and mn.group(2).islower():
@@ -355,7 +424,10 @@ def apply_rules(store: Store, vi: str, en: str = "", layout: dict | None = None)
             s["hits"] = s.get("hits", 0) + 1
     # Apply keep_english conversions
     new = _apply_keep_english(new, en, store.keep)
-    return _finish(vi, new, applied, layout, en)
+    out = _finish(vi, new, applied, layout, en)
+    if blocked:
+        out["blocked_by_locked"] = [{"rule": k, "terms": v} for k, v in blocked.items()]
+    return out
 
 
 def _finish(old, new, applied, layout, en=""):
@@ -432,18 +504,19 @@ def audit(store: Store, en: str, vi: str, layout: dict | None = None, strict: bo
     k = _key(en)
     exact = store.rules.get("exact", {})
     core_en = ICON_PREFIX_RE.match(en).group(2).strip() if en else ""
-    approved = [store.tm[i]["vi"] for i in store.tm_by_en.get(k, []) if store.tm[i].get("status", "").startswith(("approved", "user"))]
+    approved = [store.tm[i]["vi"] for i in store.tm_by_en.get(k, []) if is_approved(store.tm[i])]
     if core_en in exact and ICON_PREFIX_RE.match(vi).group(2).strip() != exact[core_en] and vi not in approved:
         issues.append({"type": "exact_rule", "expected": exact[core_en]})
     if approved and vi not in approved:
         issues.append({"type": "inconsistent_with_memory", "approved_variants": sorted(set(approved))[:5]})
-    # locked_term (warn): the whole label is a locked glossary term but VI uses neither its vi nor short form.
+    # locked_term (error): the whole label is a locked glossary term but VI uses neither its vi nor short form.
+    # A term locked for another context (Active = SteadyShot) is settled by an approved translation of that string.
     # strict=False trusts approved memory (translating); strict=True re-checks approved strings too (reviewing).
     label = lambda t: re.sub(r"\s+", " ", TOKEN_RE.sub(" ", ICON_PREFIX_RE.match(t).group(2))).strip().rstrip(".").lower()
     locked = [g for g in store.glossary if g.get("locked") and g["en"].lower() == label(en)] if en else []
     if locked and label(vi) not in {nfc(x).lower() for g in locked for x in (g["vi"], g.get("short") or "") if x} \
             and (strict or vi not in approved):
-        issues.append({"type": "locked_term", "severity": "warn", "expected": locked[0]["vi"], "note": locked[0].get("note", "")})
+        issues.append({"type": "locked_term", "expected": locked[0]["vi"], "note": locked[0].get("note", "")})
     # missing_period (warn): EN is a sentence (≥4 words) ending in '.', VI lost it; short labels like 'Color Temp.', 'Delete account info.' are abbreviations
     m = re.search(r"(\S+)\.$", en.rstrip())
     if m and not en.rstrip().endswith("..") and len(en.split()) >= 4 and m.group(1).isalpha() and m.group(1).islower() \
@@ -508,11 +581,13 @@ def suggest_short(store: Store, en: str, vi: str, layout: dict | None = None, li
     if rb:
         add(rb, "xuống dòng lại (giữ nguyên chữ)")
     for s, rx in store._compiled:  # (a)
-        if s.get("fallback") and rx.search(vi):
-            add(rx.sub(s["fallback"], vi), f"fallback {s['id']}")
+        if s.get("fallback") and rule_in_scope(s, en) and rx.search(vi):
+            text = rx.sub(s["fallback"], vi)
+            if s.get("source") != "learned" or not lost_locked_terms(store, en, vi, text):
+                add(text, f"fallback {s['id']}")
     for i in store.tm_by_en.get(_key(en), []):  # (b)
         e = store.tm[i]
-        if e.get("status", "").startswith(("approved", "user")):
+        if is_approved(e):
             add(pre + ICON_PREFIX_RE.match(e["vi"]).group(2), f"memory {e.get('id')} (cùng chuỗi gốc, khung {e.get('maxW', '?')}px)")
     words = core_vi.split(" ")  # (c) labels only: leading implied verbs ("Chọn chụp chống nhấp nháy" → "Chống nhấp nháy")
     is_label = len(words) <= 6 and not re.search(r"[.?!:,]\s|\n|[.?!]$", core_vi)
@@ -556,7 +631,7 @@ def search_tm(store: Store, text: str, limit: int = 5, min_score: float = 0.55) 
         s = difflib.SequenceMatcher(None, k, _key(e["en"])).ratio()
         if s >= min_score:
             res.append((s, e))
-    res.sort(key=lambda x: (-x[0], x[1].get("status") != "user-approved"))
+    res.sort(key=lambda x: (-x[0], is_draft(x[1]), x[1].get("status") != "user-approved"))
     out, seen = [], set()
     for s, e in res:
         sig = (e["en"], e["vi"])

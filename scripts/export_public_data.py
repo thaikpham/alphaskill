@@ -49,7 +49,9 @@ def export_public_data(src_dir: Path, out_dir: Path):
         "banned": rules_in.get("banned", [])
     }
 
-    for sub in rules_in.get("substitutions", []):
+    # A scoped learned rule quotes Sony's English source; without its scope it would hit every string, so leave it out
+    public_rules = [{k: v for k, v in s.items() if k != "evidence"} for s in rules_in.get("substitutions", []) if not s.get("en_scope")]
+    for sub in public_rules:
         out_sub = {k: v for k, v in sub.items() if k not in ("learned_from", "hits", "count")}
         # Drop free-text fields that cite an S-number, same as glossary notes
         for field in ("note", "disabled_why"):
