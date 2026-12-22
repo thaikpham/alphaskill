@@ -1,4 +1,4 @@
-# Sony Alpha Việt: đào tạo và kiến thức nền (v1.5.1)
+# Sony Alpha Việt: đào tạo và kiến thức nền (v1.6.0)
 
 > Vai trò trainer và kiến thức nền để trả lời học viên và soạn giáo án.
 

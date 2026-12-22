@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 — 2026-12-22
+- Lệnh tổng hợp `alphaskill` (`src/sony_alpha_viet/cli.py`): `serve`, `info`, `agent`, `review-pairs`, `obsidian`, `build`, `export`, `publish`, `check`. Mỗi lệnh gọi lại entry point có sẵn; `export`/`publish` tự lấy thư mục dữ liệu riêng từ `SONY_VN_DATA` hoặc `config.json`, từ chối chạy khi chỉ có dữ liệu mẫu; `check` chạy các bước CI, gồm kiểm phiên bản so với `origin/main`. Lệnh cũ (`sony-alpha-viet-mcp`, `sony-alpha-viet-llama`, `sony-alpha-viet-obsidian`, `python -m sony_alpha_viet.xls.review_pairs`, `scripts/*.py`) giữ nguyên cho plugin, Gemini và Docker.
+- README viết lại theo hướng chia sẻ: cài nhanh lên đầu, mục lệnh `alphaskill`, lý do tách dữ liệu riêng; sửa số tool (47, 19 tool ghi), nơi deploy API (Cloudflare), đường dẫn `templates/persona-review/`; bỏ các con số dữ liệu dễ lệch (dùng `alphaskill info`).
+
 ## 1.5.1 — 2026-12-22
 - `data-sample/`: 46 ghi chú kiến thức và các quyết định thuật ngữ ngày 26/11/2026.
 
