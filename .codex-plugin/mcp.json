@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "sony-alpha-viet": {
+      "command": "uv",
+      "args": [
+        "run",
+        "sony-alpha-viet-mcp"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "SONY_VN_DATA",
+        "SONY_VN_FONT",
+        "SONY_VN_SYNC"
+      ],
+      "startup_timeout_sec": 120
+    }
+  }
+}

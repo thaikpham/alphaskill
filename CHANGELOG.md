@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0 — 2026-12-22
+- Chạy được trong Codex (ChatGPT): thêm `.codex-plugin/`. Trước đây cài được nhưng máy chủ công cụ không khởi động, vì Codex không thay biến đường dẫn trong tham số.
+- Gemini CLI không còn tự chặn extension từ lần mở thứ hai: môi trường Python nay nằm ngoài thư mục extension. Máy đang bị chặn cần gỡ rồi cài lại một lần.
+
 ## 1.10.0 — 2026-12-22
 - Tổng kết hằng tuần (giai đoạn 5), không gọi model:
   - `alphaskill tidy`: gộp bài học trùng, bỏ bài cũ, bài trái với bài mới hơn và bài chờ duyệt quá lâu. Mặc định chỉ xem trước; không xóa bài nào.

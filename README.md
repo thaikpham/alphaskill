@@ -18,11 +18,23 @@ Rules, a glossary and tools that let an AI translate Sony Alpha camera menus and
 
 Restart Claude Code, run `/mcp` and check that `sony-alpha-viet` is connected. Then ask in plain language, for example "dịch menu Sony: Focus Area, Silent Mode" or "audit bài blog này".
 
+**Codex (ChatGPT's coding agent, CLI):**
+
+```bash
+codex plugin marketplace add thaikpham/alphaskill
+```
+
+```bash
+codex plugin add sony-alpha-viet@alphaskill
+```
+
 **Gemini CLI:**
 
 ```bash
 gemini extensions install https://github.com/thaikpham/alphaskill
 ```
+
+If Gemini CLI says it skips the extension because "its integrity verification failed", the installed copy is older than 1.11.0: run `gemini extensions uninstall sony-alpha-viet`, then install again.
 
 **Any chat AI** (ChatGPT, Gemini, Meta AI…), no install:
 
@@ -50,10 +62,10 @@ One source of truth feeds every surface: the rules and workflow in [`skills/sony
 | Paste one link into any chat AI | None | Yes | No | No | No |
 | Custom GPT, Gemini Gem, Meta AI Studio | Upload files once | Yes | No | No | No |
 | Public API `api.alphacolorlab.com` | None | Yes | Yes | No | No |
-| Claude Code plugin or Gemini CLI extension | ~2 minutes | Yes | Yes | Yes | Yes |
+| Claude Code plugin, Codex plugin or Gemini CLI extension | ~2 minutes | Yes | Yes | Yes | Yes (see below) |
 | `alphaskill` command (Llama agent, local server) | Clone + `uv sync` | Yes | Yes | Optional | Optional |
 
-Real Sony translation projects need Claude Code or Gemini CLI: only those keep translation memory, check frame width and write Sony files.
+Real Sony translation projects need Claude Code, Codex or Gemini CLI: only those keep translation memory, check frame width and write Sony files. All three share one memory on the same machine. Two things are automatic in Claude Code only: the reminder to record a correction, and sending what was learned to the private data repo when a session ends. In Codex and Gemini CLI, ask for `commit_memory`.
 
 - **Paste a link:** add `llms-blog.txt` for blog work or `llms-knowledge.txt` for trainer work. The AI gets text only: it cannot measure frames, open `.xls` files or remember corrections, and it marks unverified specs and prices `[cần xác minh]` instead of guessing.
 - **Custom GPT, Gem, Meta AI Studio:** paste `portable/system-prompt.md` into Instructions and upload `portable/knowledge/`. Per-platform steps: [portable/README.md](portable/README.md).
@@ -102,7 +114,7 @@ Defaults to Ollama `llama3.2:3b` with a small read/check tool set. `--base-url` 
 5. **Corrections stick in every mode.** `record_lesson` keeps what you changed in posts, documents and lessons, with the reason; confirmed lessons come back with later lookups and audits, and a corrected sentence, or a replacement you made in two different sentences, is flagged when it reappears. The server also logs questions the notes could not answer and checklist items first drafts keep missing; `review_lessons` shows both. In Claude Code a Stop hook reminds the assistant once if you corrected something and nothing was saved (`SONY_VN_REMIND=0` turns it off).
 6. **You can see whether it improves.** `alphaskill score` computes three numbers from real use, free: corrected mistakes that came back, translations accepted as first proposed, questions the notes cannot answer. `alphaskill eval` turns every confirmed correction into a test and runs it with `claude plugin eval`, with and without the skill, plus approved strings hidden from memory to test unseen ones.
 7. **It stays tidy.** `alphaskill tidy` merges duplicate lessons and retires old ones; a weekly workflow (`data-workflow/tidy-lessons.yml`, copied to the private data repo) opens a pull request there for you to approve. `alphaskill share` writes your lessons to a file you send yourself, never with menu strings; `--import` puts someone else's in your waiting list.
-8. **One rule set for a whole team.** The same skill and data drive Claude Code, Gemini CLI, the API, chat bundles and Obsidian. `alphaskill publish` moves vault edits into the data folder, exports the public subset and ships it to the API.
+8. **One rule set for a whole team.** The same skill and data drive Claude Code, Codex, Gemini CLI, the API, chat bundles and Obsidian. `alphaskill publish` moves vault edits into the data folder, exports the public subset and ships it to the API.
 
 Blog teams get the same leverage: `blog_audit` scores a draft on all 40 checklist items in one read-only call, so it can gate posts in a CMS or CI; `colorlab_article`, `colorlab_html` and `colorlab_pack` turn a Markdown post into an Alpha ColorLab page or content pack.
 

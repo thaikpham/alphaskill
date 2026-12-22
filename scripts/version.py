@@ -19,10 +19,11 @@ PLACES = {
     "pyproject.toml": r'(?m)^(version = ")([^"]+)(")',
     ".claude-plugin/plugin.json": r'("version": ")([^"]+)(")',
     ".claude-plugin/marketplace.json": r'("version": ")([^"]+)(")',
+    ".codex-plugin/plugin.json": r'("version": ")([^"]+)(")',
     "gemini-extension.json": r'("version": ")([^"]+)(")',
     "uv.lock": r'(name = "sony-alpha-viet"\nversion = ")([^"]+)(")',
 }
-SHIPPED = ("src/", "skills/", "data-sample/", "hooks/", ".claude-plugin/", ".mcp.json", "GEMINI.md", "gemini-extension.json", "pyproject.toml", "uv.lock")
+SHIPPED = ("src/", "skills/", "data-sample/", "hooks/", ".claude-plugin/", ".codex-plugin/", ".mcp.json", "GEMINI.md", "gemini-extension.json", "pyproject.toml", "uv.lock")
 
 
 def find(name: str, text: str) -> str:
