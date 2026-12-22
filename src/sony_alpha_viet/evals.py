@@ -1,13 +1,15 @@
-"""Turns every confirmed correction into a test and runs it with `claude plugin eval`, once with the plugin and once without.
+"""Turns every confirmed correction into a test and runs it once with the plugin and once without: Claude with `claude plugin eval`,
+GPT and Gemini with evals_hosts.py.
 
 The tests quote private data (Sony menu strings, the user's texts), so they are written to a temporary copy of the plugin, never into this repo.
 That copy talks to a copy of the data folder; only a summary row goes back to the real one (evals.jsonl).
 
 Recalling a stored correction is the easy half. The `new-*` tests are the hard half: approved strings that are first removed from the copied
-memory, so Claude has to get there from the terms, rules and similar strings, as with a string it has never seen."""
+memory, so the model has to get there from the terms, rules and similar strings, as with a string it has never seen."""
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import re
@@ -20,7 +22,7 @@ from pathlib import Path
 
 import yaml
 
-from . import core, lessons, memory, merge, paths, score
+from . import core, evals_hosts, lessons, memory, merge, paths, score
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = "mcp__plugin_sony-alpha-viet_sony-alpha-viet__"
@@ -131,12 +133,12 @@ def stage(suite: list[dict], tmp: Path, source: Path | None = None) -> Path:
 
 
 def read_tools() -> list[str]:
-    """Tools the tested Claude may call: only those that do not write."""
+    """Tools the tested model may call: only those that neither write nor open a file it names."""
     from . import server
-    return sorted(TOOLS + n for n in server.mcp._tool_manager._tools if n not in server.WRITE_TOOLS)
+    return sorted(TOOLS + n for n in server.mcp._tool_manager._tools if n not in server.WRITE_TOOLS + server.MAY_REPLACE_FILES)
 
 
-def summarize(result: dict, suite: list[dict], model: str) -> dict:
+def summarize(result: dict, suite: list[dict], model: str, ai: str = "claude") -> dict:
     """One row for evals.jsonl, each number with and without the plugin."""
     about, tally, wrong, errors = {c["name"]: c["about"] for c in suite}, {}, set(), 0
     for c in result.get("cases", []):
@@ -156,12 +158,13 @@ def summarize(result: dict, suite: list[dict], model: str) -> dict:
         ok, n = tally.get((kind, arm), (0, 0))
         return score._rate(n - ok if failed else ok, n)
     version = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
-    return {"id": uuid.uuid4().hex[:10], "time": memory._now(), "version": version, "model": model, "cases": len(suite),
+    return {"id": uuid.uuid4().hex[:10], "time": memory._now(), "version": version, "ai": ai, "model": model, "cases": len(suite),
             "mistakes_repeated": {a: rate("repeat", a, failed=True) for a in ("with", "without")},
             "approved_text": {a: rate("right", a) for a in ("with", "without")},
             "new_strings_right_first_time": {a: rate("first", a) for a in ("with", "without")},
             "lessons_followed": {a: rate("kept", a) for a in ("with", "without")},
-            "still_wrong": sorted(wrong), "cost_usd": round(result.get("costUsd") or 0, 2),
+            "still_wrong": sorted(wrong), **({"cost_usd": round(result.get("costUsd") or 0, 2)} if ai == "claude" else
+                                             {"skill_used": score._rate(*result["skill_used"])}),
             **({"runs_failed": errors} if errors else {}), **({"partial": result.get("partialReason") or True} if result.get("partial") else {})}
 
 
@@ -198,11 +201,54 @@ def run(store, model: str, runs: int, budget: float, limit: int, new: int, jobs:
     return row
 
 
+def _other(ai: str, suite: list[dict], source: Path | None, model: str, runs: int, jobs: int, calls: int, case: str) -> dict:
+    suite = [c for c in suite if fnmatch.fnmatch(c["name"], case or "*")]
+    if not suite:
+        return {"error": f"không có bài nào khớp {case!r}"}
+    print(f"{ai}: {len(suite)} bài, tối đa {min(calls, evals_hosts.calls_needed(suite, runs))} lượt gọi, tính vào hạn mức tài khoản của bạn", file=sys.stderr)
+    # two folders: the model works in one, the answers it must not find are in the other
+    with tempfile.TemporaryDirectory(prefix="sony-eval-") as data, tempfile.TemporaryDirectory(prefix="sony-hoi-") as work:
+        stage(suite, Path(data), source)
+        return evals_hosts.run(ai, suite, Path(data) / "data", Path(work), [t.removeprefix(TOOLS) for t in read_tools()], model, runs, jobs, calls)
+
+
+def run_other(store, ai: str, model: str, runs: int, limit: int, new: int, jobs: int, calls: int, case: str = "", keep: str = "") -> dict:
+    suite = cases(store, limit, new)
+    if not suite:
+        return {"error": "chưa có lần sửa nào được duyệt để làm bài kiểm tra"}
+    result = _other(ai, suite, None, model, runs, jobs, calls, case)
+    if "error" in result:
+        return result
+    if keep:
+        Path(keep).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    command = evals_hosts.COMMAND[ai]
+    row = summarize(result, suite, model or result["model"] or f"mặc định của {command} {evals_hosts.version(ai)}".strip(), ai)
+    if core.DATA.resolve() != paths.SAMPLE.resolve() and not case:
+        core._append(score.EVALS, row)
+    return row
+
+
+def run_public_other(ai: str, model: str, runs: int, jobs: int, calls: int, case: str = "") -> int:
+    result = _other(ai, evals_hosts.read_suite(ROOT / "evals"), paths.SAMPLE, model, runs, jobs, calls, case)
+    if "error" in result:
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 1
+    side = lambda c, arm: [g["passed"] for run in c["arms"][arm] for g in run["graders"]]
+    table = {c["name"]: {arm: f"{sum(side(c, arm))}/{len(side(c, arm))}" for arm in ("with", "without")} for c in result["cases"]}
+    print(json.dumps({"ai": ai, "model": model or result["model"], "cases": table, "skill_used": score._rate(*result["skill_used"]),
+                      **({"errors": result["errors"]} if result["errors"] else {})}, ensure_ascii=False, indent=1))
+    good = [x for c in result["cases"] for x in side(c, "with")]
+    return 0 if good and sum(good) / len(good) >= 0.8 and not result["errors"] else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="So kết quả có và không có skill trên chính những lỗi bạn đã sửa. Gọi model thật, tính vào hạn mức tài khoản.")
-    ap.add_argument("--model", default="sonnet")
+    ap.add_argument("--ai", choices=("claude", "gpt", "gemini"), default="claude",
+                    help="AI được chấm: claude (Claude Code), gpt (Codex CLI) hoặc gemini (Gemini CLI); công cụ đó phải đã đăng nhập trên máy này")
+    ap.add_argument("--model", default="", help="mặc định: sonnet với claude, model mặc định của công cụ với gpt và gemini")
     ap.add_argument("--runs", type=int, default=2, help="số lần chạy mỗi bài, mỗi bên (mặc định 2)")
-    ap.add_argument("--budget", type=float, default=5, help="trần chi phí ước tính, USD (mặc định 5)")
+    ap.add_argument("--budget", type=float, default=5, help="trần chi phí ước tính, USD, chỉ với claude (mặc định 5)")
+    ap.add_argument("--calls", type=int, default=100, help="trần số lượt gọi model, với gpt và gemini (mặc định 100)")
     ap.add_argument("--limit", type=int, default=24, help="số lần sửa mới nhất đưa vào, cho mỗi loại (mặc định 24)")
     ap.add_argument("--new", type=int, default=16, help="số chuỗi đã duyệt bị giấu khỏi bộ nhớ rồi hỏi lại như chuỗi mới (mặc định 16)")
     ap.add_argument("--jobs", type=int, default=4, help="số lượt chạy cùng lúc, 1–8 (mặc định 4)")
@@ -211,17 +257,20 @@ def main() -> int:
     ap.add_argument("--list", action="store_true", help="chỉ in các bài kiểm tra, không gọi model")
     ap.add_argument("--public", action="store_true", help="chạy bộ viết tay trong evals/ trên dữ liệu mẫu, thay cho các lần sửa riêng")
     a = ap.parse_args()
-    if not a.list and not shutil.which("claude"):
-        print("cần Claude Code 2.1.269 trở lên trên máy này (không thấy lệnh `claude`)", file=sys.stderr)
+    command, need = {"claude": ("claude", "Claude Code 2.1.269 trở lên"), "gpt": ("codex", "Codex CLI"), "gemini": ("gemini", "Gemini CLI")}[a.ai]
+    if not a.list and not shutil.which(command):
+        print(f"cần {need} trên máy này (không thấy lệnh `{command}`)", file=sys.stderr)
         return 2
-    if a.public:
-        return run_public(a.model, a.runs, a.budget, a.jobs, a.case)
+    if a.public and not a.list:
+        return (run_public(a.model or "sonnet", a.runs, a.budget, a.jobs, a.case) if a.ai == "claude"
+                else run_public_other(a.ai, a.model, a.runs, a.jobs, a.calls, a.case))
     store = core.Store()
     if a.list:
         for c in cases(store, a.limit, a.new):
             print(f"## {c['name']} ({len(c['graders'])} điểm chấm)\n{c['prompt']}\n")
         return 0
-    row = run(store, a.model, a.runs, a.budget, a.limit, a.new, a.jobs, a.case, a.save_json)
+    row = (run(store, a.model or "sonnet", a.runs, a.budget, a.limit, a.new, a.jobs, a.case, a.save_json) if a.ai == "claude"
+           else run_other(store, a.ai, a.model, a.runs, a.limit, a.new, a.jobs, a.calls, a.case, a.save_json))
     print(json.dumps(row, ensure_ascii=False, indent=1))
     return 1 if "error" in row else 0
 

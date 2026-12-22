@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Stop hook of the plugin: the user corrected something this turn and nothing was recorded, so ask Claude once to record it.
+"""End-of-turn hook: the user corrected something this turn and nothing was recorded, so ask the AI once to record it.
+
+    stop.py [claude | codex | gemini]     Claude Code and Codex call it on Stop, Gemini CLI on AfterAgent
 
 Silent unless this session used the plugin's tools. Looks only at the turn that just ended, so each correction is raised at most once.
+The transcript formats are not promised by Codex or Gemini CLI: anything unknown means no reminder, never an error.
 Off: SONY_VN_REMIND=0."""
 import json
 import os
@@ -26,52 +29,93 @@ REMINDER = (
 def said(content) -> str:
     if isinstance(content, str):
         return content
-    return "\n".join(b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "text")
+    return "\n".join(b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") in ("text", "input_text", None))
 
 
-def last_turn(path: str) -> tuple:
-    """(what the user wrote this turn, tools called this turn, the plugin's tools were used in the session, a .md file changed before Claude acted)"""
-    words, tools, ours, edited = [], [], False, False
+def rows(path: str, *marks: str):
+    """The transcript's JSON objects, skipping lines without any of `marks` before parsing them: transcripts grow to many megabytes."""
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
-            if '"user"' not in line and '"tool_use"' not in line and '"attachment"' not in line:
-                continue
-            try:
-                d = json.loads(line)
-            except ValueError:  # the last line can still be half written
-                continue
-            if not isinstance(d, dict) or d.get("isSidechain"):
-                continue
-            content = (d.get("message") or {}).get("content")
-            if d.get("type") == "assistant":
-                names = [b.get("name", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "tool_use"]
-                tools += names
-                ours = ours or any(n.startswith("mcp__") and OURS in n for n in names)
-            elif d.get("type") == "user" and not d.get("isMeta") and not d.get("isCompactSummary"):
-                if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+            if any(m in line for m in marks):
+                try:
+                    d = json.loads(line)
+                except ValueError:  # the last line can still be half written
                     continue
-                human = (d.get("origin") or {}).get("kind", "human") == "human"
-                words, tools, edited = [said(content)] if human else [], [], False  # a new turn; one started by a notification has no user words
-            elif d.get("type") == "attachment":
-                a = d.get("attachment") or {}
-                if a.get("type") == "queued_command" and a.get("commandMode", "prompt") == "prompt":
-                    words.append(said(a.get("prompt")))
-                elif a.get("type") == "edited_text_file" and not tools and words and str(a.get("filename", "")).endswith(".md"):
-                    edited = True
-    return words, tools, ours, edited
+                if isinstance(d, dict):
+                    yield d
+
+
+# Each returns (what the user wrote this turn, tools called this turn, tools called in the session, a .md file changed before the AI acted)
+def claude_turn(ev: dict) -> tuple:
+    words, tools, session, edited = [], [], [], False
+    for d in rows(ev["transcript_path"], '"user"', '"tool_use"', '"attachment"'):
+        if d.get("isSidechain"):
+            continue
+        content = (d.get("message") or {}).get("content")
+        if d.get("type") == "assistant":
+            names = [b.get("name", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "tool_use"]
+            tools += names
+            session += names
+        elif d.get("type") == "user" and not d.get("isMeta") and not d.get("isCompactSummary"):
+            if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+                continue
+            human = (d.get("origin") or {}).get("kind", "human") == "human"
+            words, tools, edited = [said(content)] if human else [], [], False  # a new turn; one started by a notification has no user words
+        elif d.get("type") == "attachment":
+            a = d.get("attachment") or {}
+            if a.get("type") == "queued_command" and a.get("commandMode", "prompt") == "prompt":
+                words.append(said(a.get("prompt")))
+            elif a.get("type") == "edited_text_file" and not tools and words and str(a.get("filename", "")).endswith(".md"):
+                edited = True
+    return words, tools, session, edited
+
+
+def codex_turn(ev: dict) -> tuple:
+    words, tools, session = [], [], []
+    for d in rows(ev["transcript_path"], '"task_started"', '"user"', '"function_call"', '"McpToolCall"'):
+        p = d.get("payload") or {}
+        item = p.get("item") or {}
+        name = ""
+        if p.get("type") == "task_started":
+            words, tools = [], []
+        elif p.get("type") == "message" and p.get("role") == "user":
+            words.append(said(p.get("content")))
+        elif p.get("type") == "function_call":
+            name = f"{p.get('namespace') or ''}__{p.get('name')}"
+        elif item.get("type") == "McpToolCall":  # also the calls a model makes from a script
+            name = f"mcp__{item.get('server')}__{item.get('tool')}"
+        if name:
+            tools.append(name)
+            session.append(name)
+    return [w for w in words if not w.startswith("# AGENTS.md")], tools, session, False
+
+
+def gemini_turn(ev: dict) -> tuple:
+    tools, session = [], []
+    for d in rows(ev["transcript_path"], '"user"', '"toolCalls"'):
+        if d.get("type") == "user" and "functionResponse" not in json.dumps(d.get("content")):
+            tools = []
+        for c in d.get("toolCalls") or []:
+            tools.append(c.get("name", ""))
+            session.append(c.get("name", ""))
+    return [ev.get("prompt") or ""], tools, session, False
 
 
 def main() -> None:
     ev = json.load(sys.stdin)
     if ev.get("stop_hook_active") or os.environ.get("SONY_VN_REMIND") == "0":
         return
-    words, tools, ours, edited = last_turn(os.path.expanduser(ev["transcript_path"]))
-    if not ours or any(t.rsplit("__", 1)[-1] in RECORDS for t in tools):
+    host = sys.argv[1] if len(sys.argv) > 1 else "claude"
+    ev["transcript_path"] = os.path.expanduser(ev["transcript_path"])
+    words, tools, session, edited = {"claude": claude_turn, "codex": codex_turn, "gemini": gemini_turn}[host](ev)
+    ours = any(n.startswith("mcp_") and OURS in n.replace("_", "-") for n in session)  # mcp__plugin_X_X__t, mcp__x_y__t, mcp_X_t
+    if not ours or any(t.endswith(RECORDS) for t in tools):
         return
     words = [w for w in words if not w.lstrip().startswith("<")]  # slash commands and other harness text
     if edited or any(CORRECTION.search(w[:4000]) for w in words):
         sys.stdout.reconfigure(encoding="utf-8")
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": REMINDER}}, ensure_ascii=False))
+        out = {"hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": REMINDER}} if host == "claude" else {"decision": "block", "reason": REMINDER}
+        print(json.dumps(out, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -9,5 +9,6 @@
   "repository": "https://github.com/thaikpham/alphaskill",
   "license": "MIT",
   "skills": "./skills/",
-  "mcpServers": "./.codex-plugin/mcp.json"
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "hooks": "./hooks/codex.json"
 }

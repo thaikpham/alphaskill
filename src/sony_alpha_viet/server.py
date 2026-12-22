@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from . import core, lessons, memory, blog
 from . import obsidian, paths, sync
@@ -16,9 +17,28 @@ from .core import Store
 # Ensure data dir on first run; an old full copy is split into plugin data + own part
 MIGRATION = ensure_data_dir()
 
+# Left out of a server open to the Internet: they write, or take a path on this machine.
+WRITE_TOOLS = ("record_term", "record_feedback", "record_lesson", "review_lessons", "remember_translation", "ban_term", "keep_english", "learn",
+               "disable_rule", "commit_memory", "xls_read", "xls_write", "xls_review", "xls_apply_agreed", "obsidian_export", "obsidian_import", "obsidian_audit_note", "ingest_docs", "ingest_helpguide", "add_knowledge", "colorlab_pack")
+# What each host needs to know before it runs a tool. Without this Codex and ChatGPT treat even a lookup as a write and stop to ask, every time.
+READS_FILES = ("xls_read",)
+MAY_REPLACE_FILES = ("xls_write", "xls_review", "xls_apply_agreed", "obsidian_export", "obsidian_import", "obsidian_audit_note", "colorlab_pack", "colorlab_html")
+USES_THE_WEB = ("ingest_helpguide", "citation_checker")
+
+
+def hints(name: str) -> ToolAnnotations:
+    """The other write tools add to the user's own data, which git keeps: nothing is lost, so no question each time."""
+    if name not in WRITE_TOOLS + MAY_REPLACE_FILES or name in READS_FILES:
+        return ToolAnnotations(readOnlyHint=True, openWorldHint=name in USES_THE_WEB)
+    return ToolAnnotations(readOnlyHint=False, destructiveHint=name in MAY_REPLACE_FILES, openWorldHint=name in USES_THE_WEB)
+
+
+# Codex shows the model only the first 250 characters of this, and of the skill only its name: say here when to use both.
+WHEN = "Tiếng Việt cho máy ảnh Sony Alpha: dịch menu, hướng dẫn; viết, audit blog; trả lời học viên, giáo án. Kể cả một câu ngắn: "
+FIRST = WHEN + 'đọc skill sony-alpha-viet, gọi get_guidelines(section="lessons") rồi mới trả lời; người dùng sửa thì gọi record_lesson.'
+
 mcp = FastMCP("sony-alpha-viet", instructions=(
-    "Sony Alpha máy ảnh dịch menu sang tiếng Việt + hỗ trợ viết blog/tài liệu. "
-    "\n\n"
+    FIRST + "\n\n"
     "**Quy trình A: Menu (OSD)**: get_guidelines → prepare_batch (tra bộ nhớ dịch + thuật ngữ) → dịch "
     "→ check_translation cho từng chuỗi → sửa đến khi ok. "
     "Bản tự dịch: remember_translation (lưu nháp). Khi người dùng duyệt: remember_translation(approved=True) hoặc record_term; "
@@ -51,7 +71,7 @@ def tool(fn):
                 return fn(*args, **kwargs)
             finally:
                 store.mark_current()
-    return mcp.tool()(wrapper)
+    return mcp.tool(annotations=hints(fn.__name__))(wrapper)
 
 
 def _layout(max_width, font_w, font_h, rows, linefeed):
@@ -699,10 +719,6 @@ def colorlab_pack(sources: list[str], name: str, repo: str = "", overwrite: bool
     return out
 
 
-WRITE_TOOLS = ("record_term", "record_feedback", "record_lesson", "review_lessons", "remember_translation", "ban_term", "keep_english", "learn",
-               "disable_rule", "commit_memory", "xls_read", "xls_write", "xls_review", "xls_apply_agreed", "obsidian_export", "obsidian_import", "obsidian_audit_note", "ingest_docs", "ingest_helpguide", "add_knowledge", "colorlab_pack")
-
-
 def make_public() -> None:
     """Mode for a server open to the Internet: drop write tools, never touch callers' file paths,
     never fetch URLs taken from callers' text (citation_checker then reports tiers only)."""
@@ -712,6 +728,14 @@ def make_public() -> None:
     os.environ["SONY_VN_NO_NET"] = "1"
     for name in WRITE_TOOLS:
         mcp._tool_manager._tools.pop(name, None)
+    for name, t in mcp._tool_manager._tools.items():  # what is left ignores file paths here
+        t.annotations = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+    mcp._mcp_server.instructions = (
+        WHEN + "tra bằng các tool ở đây trước khi trả lời, đừng trả lời theo trí nhớ.\n\n"
+        "**Menu**: get_guidelines(section=\"locked_terms\") → prepare_batch → dịch → check_translation cho từng chuỗi, sửa đến khi ok.\n\n"
+        "**Bài viết, tài liệu**: lookup_prose_term cho thuật ngữ → viết → blog_audit, sửa theo kết quả (Đạt từ 80 điểm) → faq_schema nếu cần JSON-LD.\n\n"
+        "**Câu hỏi nhiếp ảnh, giáo án**: search_knowledge → get_knowledge, trả lời theo note và nêu tên note.\n\n"
+        "Máy chủ này chỉ đọc và không lưu gì: người dùng sửa bản dịch hay câu văn thì làm theo trong cuộc trò chuyện này, đừng hứa sẽ nhớ cho lần sau.")
 
 
 def main():
