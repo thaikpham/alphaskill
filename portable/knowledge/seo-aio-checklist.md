@@ -8,7 +8,7 @@
 - ≥ 80: **Đạt**
 - 60–79: **Cần sửa**
 - < 60: **Thấp**
-- Nếu mục bắt buộc 1, 11, 14, 15 hoặc 17 không đạt thì không được xếp Đạt, dù điểm đủ (bị hạ xuống Cần sửa).
+- Nếu mục bắt buộc 1, 11, 14, 15, 17 hoặc 39 không đạt, hoặc máy bắt được số liệu hiệu quả không nguồn (16), lời kể vô danh (25), thì không được xếp Đạt, dù điểm đủ (bị hạ xuống Cần sửa).
 
 ---
 
@@ -34,8 +34,8 @@
 - [ ] **13. Định nghĩa một câu:** Có định nghĩa 1 câu dạng "X là..." cho mọi khái niệm hoặc thuật ngữ chính trong bài.
 - [ ] **14. [bắt buộc] FAQ 3–6 câu tự đứng:** Mỗi câu trả lời dài 40–70 từ, trả lời thẳng vấn đề, tuyệt đối không dùng cụm tham chiếu mơ hồ ("xem ở trên", "như đã nói").
 - [ ] **15. [bắt buộc] Bảng so sánh hoặc checklist:** Ít nhất một bảng Markdown so sánh thông số/tính năng hoặc danh sách checklist bullet. AI cực kỳ ưu tiên trích dẫn bảng dữ liệu.
-- [ ] **16. Số liệu kèm chủ thể & nguồn:** Mọi con số (61MP, 33MP, 759 điểm AF) phải nêu rõ chủ thể và nguồn (ví dụ: theo công bố chính thức từ Sony). `blog_audit` liệt kê số liệu chưa có nguồn để người duyệt; mục này thuộc nhóm Cần người duyệt.
-- [ ] **17. [bắt buộc] Không còn placeholder, thông số đã kiểm:** Không còn sót lại cụm `[cần xác minh]`. Mỗi thông số phải đối chiếu trên trang Sony chính thức; không kiểm được thì xóa khỏi bài, không để placeholder.
+- [ ] **16. Số liệu kèm chủ thể & nguồn:** Mọi con số (61MP, 33MP, 759 điểm AF) phải nêu rõ chủ thể và nguồn (ví dụ: theo công bố chính thức từ Sony). `blog_audit` liệt kê số liệu chưa có nguồn để người duyệt; mục này thuộc nhóm Cần người duyệt. Riêng số liệu hiệu quả không nguồn ("chính xác 94%", "nhẹ hơn 300g") bị tính Chưa đạt.
+- [ ] **17. [bắt buộc] Không còn placeholder, thông số đã kiểm:** Không còn sót lại cụm `[cần xác minh]`. Mỗi thông số phải đối chiếu trên trang Sony chính thức; không kiểm được thì xóa khỏi bài, không để placeholder. Máy chỉ tự đối chiếu số megapixel với ghi chú Độ phân giải ảnh tĩnh; thông số khác vẫn cần người kiểm.
 - [ ] **18. Danh sách ưu/nhược điểm (Pros/Cons):** Trình bày dạng bullet rõ ràng, thực tế.
 - [ ] **19. Trải nghiệm thực tế tại Việt Nam:** Có bối cảnh người dùng Việt Nam (thời tiết nóng ẩm, chụp cưới tại HCM/HN, dịch vụ bảo hành Sony VN).
 - [ ] **20. Bao quát câu hỏi PAA (People Also Ask):** Trả lời các thắc mắc phổ biến mà người dùng hay tìm kiếm (gợi ý qua `paa_generator`).
@@ -43,7 +43,7 @@
 - [ ] **22. Thực thể (Entity) rõ ràng:** Định danh rõ thực thể máy ảnh (ví dụ: Sony A7 IV full-frame 33MP ngàm E).
 - [ ] **23. Cập nhật thời gian thực:** Có dòng ghi nhận thông tin cập nhật mới nhất (ví dụ: "Cập nhật [ngày kiểm]: [thông tin đã kiểm, ghi nguồn]").
 - [ ] **24. Video / Đa phương tiện:** Có mô tả hoặc tóm tắt nội dung video nếu có chèn video.
-- [ ] **25. Khách quan, trung thực:** Không viết quảng cáo thô thiển, phân tích điểm mạnh và điểm cần cân nhắc rõ ràng.
+- [ ] **25. Khách quan, trung thực:** Không viết quảng cáo thô thiển, phân tích điểm mạnh và điểm cần cân nhắc rõ ràng. Không bịa lời kể khách hàng: có tên hoặc link, không thì viết thành tình huống.
 
 ---
 
@@ -64,8 +64,8 @@
 
 ## Nhóm 4: Brand Voice — Bảo vệ Sony & Triết lý Tiên phong (Tiêu chí 36–40)
 
-- [ ] **36. Sensor Sony số 1 thế giới:** Nhắc đến cảm biến Exmor do Sony tự phát triển — nhà sản xuất sensor số 1 toàn cầu (>50% thị phần máy ảnh/smartphone).
+- [ ] **36. Sensor Sony số 1 thế giới:** Nhắc đến cảm biến Exmor do Sony tự phát triển — nhà sản xuất cảm biến hình ảnh số 1 toàn cầu (hơn 50% thị phần doanh thu; nêu số thì kèm năm và nguồn).
 - [ ] **37. Hệ sinh thái ngàm E nhỏ gọn:** Nhấn mạnh ngàm E (E-mount) nhỏ gọn, khoảng cách buồng tối 18mm, hơn 200 lựa chọn ống kính chính hãng và bên thứ ba, 1 ngàm duy nhất cho mọi thân máy từ A7C đến FX6.
 - [ ] **38. Triết lý KANDO & Cân bằng:** Nhắc đến triết lý KANDO (cảm xúc lay động, khoảnh khắc tim đập nhanh) và triết lý cân bằng (Balanced Experience — ví dụ 33MP là điểm ngọt hoàn hảo giữa tốc độ và chi tiết).
-- [ ] **39. Không kết luận đối thủ tốt hơn:** Không hạ thấp Sony. Nếu đề cập điểm hạn chế (VD: theo thông số Sony công bố, A7 IV quay 4K 60p crop Super 35), nêu đúng thông số đó, không thêm lý do kỹ thuật Sony chưa công bố (như "để không quá nhiệt"), và giải pháp trong cùng hệ E-mount (A7S III).
+- [ ] **39. [bắt buộc] Không kết luận đối thủ tốt hơn:** Không hạ thấp Sony. Nếu đề cập điểm hạn chế (VD: theo thông số Sony công bố, A7 IV quay 4K 60p crop Super 35), nêu đúng thông số đó, không thêm lý do kỹ thuật Sony chưa công bố (như "để không quá nhiệt"), và giải pháp trong cùng hệ E-mount (A7S III).
 - [ ] **40. Kết bài KANDO:** Kết luận nhấn mạnh thông điệp: "Chọn Sony không chỉ chọn máy, mà chọn hệ sinh thái ngàm E nhỏ gọn, triết lý cân bằng và hành trình tạo KANDO".

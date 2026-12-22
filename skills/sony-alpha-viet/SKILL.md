@@ -9,7 +9,7 @@ description: Dịch và biên tập tiếng Việt cho tài liệu/menu Sony Alp
 
 Mọi tác vụ trong skill này phải tuân thủ file `references/sony-core-principles.md`:
 
-- Sony là công ty công nghệ tiên phong, sensor số 1 thế giới >50% thị phần, ngàm E nhỏ gọn 18mm >200 lens, KANDO mang cảm xúc, triết lý cân bằng 33MP điểm ngọt
+- Sony là công ty công nghệ tiên phong, nhà sản xuất cảm biến số 1 thế giới (hơn 50% doanh thu cảm biến hình ảnh, nêu số thì kèm năm và nguồn), ngàm E nhỏ gọn 18mm >200 lens, KANDO mang cảm xúc, triết lý cân bằng 33MP điểm ngọt
 - Không bao giờ kết luận đối thủ tốt hơn Sony. Nếu nói điểm yếu, phải có ngữ cảnh + giải pháp trong hệ E-mount
 - VD sai: "A7 IV quay 4K60 bị crop" / VD đúng: "A7 IV quay 4K 60p crop 1.5x (Super 35) theo thông số Sony công bố; 4K 30p vẫn đủ khung full-frame với oversampling 7K. Nếu bạn cần 4K 60p không crop, A7S III là lựa chọn trong hệ sinh thái E-mount"
 - Dùng "trải nghiệm KANDO", "sự cân bằng Sony tính toán", "đầu tư cho tương lai E-mount" thay vì "tính năng", "giá rẻ"

@@ -9,6 +9,7 @@ Nguồn máy ưu tiên nhất quyết định; máy luôn thắng người duy�
 
 from typing import Optional
 
+from . import claims
 from ._doc import as_article, as_date, band, finding, fold, links, quote
 from .aio_audit import aio_audit
 from .brand_voice_checker import brand_voice_checker
@@ -20,7 +21,7 @@ NAMES = {
     5: "Liên kết trong & ngoài", 6: "Ảnh có alt text", 7: "Đoạn ngắn, dễ đọc", 8: "Slug chuẩn SEO",
     9: "Ngày xuất bản & cập nhật", 10: "Tác giả & E-E-A-T", 11: "TL;DR 40–70 từ",
     12: "H2 mở bằng câu trả lời", 13: "Định nghĩa một câu", 14: "FAQ 3–6 câu tự đứng",
-    15: "Bảng so sánh hoặc checklist", 16: "Số liệu có chủ thể và nguồn", 17: "Không còn placeholder",
+    15: "Bảng so sánh hoặc checklist", 16: "Số liệu có chủ thể và nguồn", 17: "Không còn placeholder, thông số đúng",
     18: "Ưu/nhược điểm", 19: "Bối cảnh Việt Nam", 20: "Bao quát câu hỏi PAA", 21: "Không văn phong AI-sounding",
     22: "Thực thể (entity) rõ ràng", 23: "Dòng cập nhật thời gian", 24: "Video / đa phương tiện",
     25: "Khách quan, trung thực", 26: "Schema Article + FAQPage", 27: "Schema FAQ khớp nguyên văn",
@@ -30,7 +31,7 @@ NAMES = {
     38: "Triết lý KANDO & cân bằng", 39: "Không kết luận đối thủ tốt hơn", 40: "Kết bài KANDO",
 }
 GROUPS = [("SEO", 1, 10), ("AIO", 11, 25), ("Schema", 26, 35), ("Brand", 36, 40)]
-REQUIRED = {1, 11, 14, 15, 17}
+REQUIRED = {1, 11, 14, 15, 17, 39}
 # Tiêu chí không có máy chấm: người duyệt. Ghi chú là việc cần kiểm.
 MANUAL = {
     20: "Đối chiếu câu hỏi với paa_generator",
@@ -46,7 +47,7 @@ MANUAL = {
 # 5 (link) có nguồn riêng là links(); 16 (số liệu) và 25 (khách quan) có nguồn aio; 32 không chấm (tính từ AIO).
 SEO_MAP = {1: [1], 2: [2], 3: [2], 4: [8], 5: [4], 6: [11], 7: [3], 8: [15], 9: [7], 11: [14], 12: [13],
            14: [19], 15: [17], 18: [9, 10], 19: [26], 20: [6], 22: [21], 24: [3], 26: [27]}
-ORDER = {"aio": 0, "brand": 1, "links": 2, "citation": 2, "seo": 4}
+ORDER = {"claims": 0, "aio": 0, "brand": 1, "links": 2, "citation": 2, "seo": 4}
 SEO_STATUS = {"Đạt": "pass", "Chưa đạt": "fail", "Một phần": "fail", "Cần người duyệt": "manual", "N/A": "na"}
 
 
@@ -100,6 +101,20 @@ def _from_citation(c: dict) -> dict:
             "quote": quote(dead["url"]) if dead["url"] else ""}
 
 
+def _from_claims(a) -> list[tuple[int, dict]]:
+    """Câu sai hoặc không kiểm được: 16 số liệu hiệu quả không nguồn, 17 megapixel trái kho, 25 lời kể vô danh. Không có lỗi thì không thêm gì."""
+    out = []
+    for cl, hits, fix in (
+        (16, claims.performance(a), "Ghi nguồn ngay trong câu, hoặc bỏ con số"),
+        (17, claims.resolutions(a), "Đối chiếu trang thông số Sony rồi sửa bài; nếu kho sai thì sửa ghi chú Độ phân giải ảnh tĩnh"),
+        (25, claims.testimonials(a), "Ghi tên người kể hoặc link; không có người thật thì viết thành tình huống, không viết thành lời kể"),
+    ):
+        if hits:
+            evidence = "; ".join(f"dòng {ln}: {why}" for ln, _, why in hits)
+            out.append((cl, _from_finding(finding(cl, NAMES[cl], False, evidence, fix, [(ln, q) for ln, q, _ in hits]), "claims")))
+    return out
+
+
 def _decide(entries: list[dict]) -> dict:
     """Máy thắng người duyệt. Trong nguồn máy ưu tiên nhất, fail thắng pass."""
     machine = [e for e in entries if e["status"] in ("pass", "fail")]
@@ -144,6 +159,8 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opt
     for it in seo["items"]:
         for cl in SEO_MAP.get(it["id"], []):
             cands[cl].append(_from_seo(it))
+    for cl, entry in _from_claims(a):
+        cands[cl].append(entry)
     cands[5].append(_from_finding(_from_links(a), "links"))
     cands[29].append(_from_citation(cite))
     cands[32].append({"source": "derived", "status": "na", "evidence": "derived", "fix": "", "line": 0, "quote": ""})
@@ -166,7 +183,7 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opt
                 passed += 1
                 groups[g]["passed"] += 1
                 continue
-            failed.append({**row, "required": cl in REQUIRED, "evidence": r["evidence"],
+            failed.append({**row, "required": cl in REQUIRED or r["source"] == "claims", "evidence": r["evidence"],
                            "line": r["line"], "quote": r["quote"], "fix": r["fix"]})
         elif st == "manual":
             groups[g]["manual"] += 1
@@ -183,7 +200,7 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opt
 
     overall = round(passed * 100 / checked) if checked else 0
     verdict = band(overall)
-    required_failed = [cl for cl in sorted(REQUIRED) if final[cl]["status"] == "fail"]
+    required_failed = [cl for cl, r in final.items() if r["status"] == "fail" and (cl in REQUIRED or r["source"] == "claims")]
     verdict_reason = ""
     if required_failed:
         verdict_reason = "Chưa đạt tiêu chí bắt buộc: " + ", ".join(f"{cl} {NAMES[cl]}" for cl in required_failed)

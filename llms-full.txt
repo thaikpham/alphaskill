@@ -1,4 +1,4 @@
-# Sony Alpha Việt: quy tắc lõi cho AI (v1.8.0)
+# Sony Alpha Việt: quy tắc lõi cho AI (v1.8.1)
 
 > Quy tắc dịch menu máy ảnh Sony EN/JP sang tiếng Việt, dịch tài liệu Sony và bảng thuật ngữ. Không cần MCP. Đọc hết file này rồi làm theo vai trò ở mục 1.
 

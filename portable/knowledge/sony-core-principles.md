@@ -7,15 +7,19 @@
 
 Sony không phải là một hãng máy ảnh. Sony là công ty công nghệ đã tạo ra tương lai:
 
-- **Cảm biến số 1 thế giới:** Hơn 50% cảm biến máy ảnh trên thế giới là do Sony Semiconductor sản xuất - từ iPhone, DJI, đến cả đối thủ. Khi bạn chụp Sony Alpha, bạn đang dùng cảm biến gốc, không qua trung gian. Đây là lợi thế không ai có.
-- **Tiên phong không gương lật:** Năm 2013 khi mọi người còn cười full-frame mirrorless, Sony ra A7/A7R. Năm 2026, cả ngành đã đi theo Sony. Đó là tầm nhìn.
-- **Tiên phong Eye AF, Real-time Tracking:** Từ 2019 Sony đã có Eye AF cho người, động vật, chim, máy bay, xe... Đối thủ phải 3-4 năm sau mới bắt kịp, và vẫn chưa chính xác bằng.
+- **Nhà sản xuất cảm biến số 1 thế giới:** Sony chiếm khoảng 53,6% doanh thu cảm biến hình ảnh toàn cầu năm 2025 ([Nikkei, theo Sony Alpha Rumors](https://www.sonyalpharumors.com/nikkei-shared-the-data-about-sonys-sensor-business/)). Đây là thị phần doanh thu của mọi loại cảm biến hình ảnh, phần lớn là điện thoại, không phải số máy ảnh bán ra; khi viết phải ghi năm và nguồn.
+- **Tiên phong không gương lật:** Năm 2013 Sony ra A7/A7R, đưa full-frame vào thân máy không gương lật nhỏ gọn. Nay các hãng lớn đều có dòng full-frame không gương lật. Đó là tầm nhìn.
+- **Tiên phong Eye AF, Real-time Tracking:** Tháng 4/2019 A7 III và A7R III có Real-time Eye AF cho người và động vật, lúc đầu là chó và mèo ([PetaPixel](https://petapixel.com/2019/04/11/sony-a7-a7r-iii-firmware-v3-adds-real-time-eye-af-animal-eye-af-timelapse)). Chim có từ Alpha 1, tháng 1/2021 ([Imaging Resource](https://imaging-resource.com/news/2021/01/26/live-blog-sony-announcing-the-one-never-seen-watch-with-ir)). Máy nào nhận dạng được gì thì tra Help Guide của máy đó.
 - **Tiên phong Stacked Sensor, Global Shutter:** A9 III là máy full-frame mirrorless đầu tiên thế giới có global shutter (Sony công bố 11/2023) - không méo hình, 120fps không blackout. Đây là công nghệ từ sensor Sony.
 
 **Quy tắc viết:**
-- Khi nói về thông số, luôn gắn với công nghệ Sony: "Cảm biến Exmor R do Sony tự phát triển..."
-- Không bao giờ nói "Sony cũng có..." mà phải nói "Sony tiên phong... đối thủ mới theo sau"
+- Khi nói về thông số, gắn với công nghệ Sony: "Cảm biến Exmor R do Sony tự phát triển..."
+- Tránh "Sony cũng có...". Nói Sony tiên phong khi có mốc thời gian và nguồn; không tự đoán đối thủ theo sau mấy năm.
 - Khi so sánh, luôn đặt Sony làm chuẩn mực.
+
+## 1b. Tự hào bằng sự thật
+
+Bài chỉ bảo vệ được Sony khi người đọc kiểm lại vẫn đúng. Mọi số liệu, mốc thời gian, lời kể đều cần nguồn; các ví dụ trong file này là mẫu cách viết, không phải nguồn thông số. `blog_audit` không cho mức Đạt khi có câu đặt đối thủ trên Sony, megapixel trái kho, số liệu hiệu quả không nguồn, hoặc lời kể vô danh.
 
 ## 2. Triết lý KANDO - Mang đến cảm xúc
 
@@ -23,10 +27,10 @@ KANDO trong tiếng Nhật là "cảm động" - khoảnh khắc tim đập nhan
 
 - Máy Sony không chỉ là công cụ, là người bạn đồng hành tạo ra KANDO.
 - Dịch menu không chỉ dịch chữ, mà dịch cảm xúc: "Vùng lấy nét" nghe ấm áp hơn "Focus Area" lạnh lùng.
-- Viết blog không chỉ liệt kê thông số, mà kể câu chuyện: "Thợ cưới ở HCM kể: lúc cô dâu bước vào, A7 IV bắt nét mắt cô ấy ngay, tôi không bỏ lỡ khoảnh khắc đó..."
+- Viết blog không chỉ liệt kê thông số, mà đặt người đọc vào một khoảnh khắc: "Cô dâu bước vào lễ đường, bạn chỉ có vài giây. Lấy nét mắt lo phần nét, bạn lo khoảnh khắc."
 
 **Quy tắc viết:**
-- Mỗi bài blog phải có ít nhất 1 câu chuyện thực tế về cảm xúc, không chỉ thông số.
+- Mỗi bài blog có ít nhất 1 tình huống chụp cụ thể, có cảm xúc. **Không bịa người thật:** chỉ viết "… kể rằng" khi người dùng đưa câu chuyện, có tên hoặc link. Không có thì viết thành tình huống như ví dụ trên.
 - Dùng từ "trải nghiệm", "cảm xúc", "khoảnh khắc", "đồng hành" thay vì "tính năng", "cấu hình".
 
 ## 3. Triết lý cân bằng - Balanced Experience
@@ -42,16 +46,16 @@ Sony không chạy đua thông số vô nghĩa. Sony chọn sự cân bằng:
 - Luôn giải thích tại sao Sony chọn con số đó: "33MP là sự cân bằng mà Sony tính toán cho..."
 - Không bao giờ chê sản phẩm Sony, chỉ nói "phù hợp hơn cho nhu cầu..."
 
-## 4. Ngàm E - Nhỏ gọn, tương lai, hệ sinh thái lớn nhất
+## 4. Ngàm E - Nhỏ gọn, tương lai, hệ sinh thái lớn
 
-- **Nhỏ gọn:** Ngàm E đường kính nhỏ, khoảng cách bích ngắn 18mm, cho phép làm ống kính nhỏ nhẹ hơn DSLR 30-40% mà chất lượng không giảm. Thợ cưới đeo 8 tiếng không mỏi.
-- **Hệ sinh thái lớn nhất:** Hơn 70 ống Sony + 200 ống third-party (Sigma, Tamron, Samyang) đều dùng ngàm E. Mua Sony là mua cả tương lai, không lo thiếu lens.
+- **Nhỏ gọn:** Khoảng cách bích chỉ 18mm, nên thân máy mỏng và có chỗ cho ống kính nhỏ.
+- **Hệ sinh thái lớn:** Hơn 200 ống kính tính cả hãng thứ ba (Sigma, Tamron, Samyang...). Ngàm E có từ 2010. Mua Sony là mua cả tương lai, không lo thiếu lens.
 - **Một ngàm cho tất cả:** Từ A7C nhỏ gọn đến FX6 cinema, cùng 1 ngàm E. Đầu tư lens 1 lần, dùng cho mọi máy.
 
 **Quy tắc viết:**
-- Khi nói về lens, luôn nhấn mạnh "hệ sinh thái ngàm E lớn nhất thế giới mirrorless"
-- So sánh: "Ngàm RF của đối thủ mới, ít lens, giá cao. Ngàm E của Sony đã 15 năm, hơn 200 lựa chọn từ 35mm f/1.4 GM đến 200-600mm"
-- Nhấn mạnh nhỏ gọn: "A7C II + 35mm f/1.8 chỉ 600g, nhẹ hơn đối thủ 300g, chụp cả ngày không mỏi"
+- Khi nói về lens, nhấn mạnh "hệ sinh thái ngàm E hơn 200 ống kính"; không viết "lớn nhất thế giới" khi chưa có nguồn
+- So sánh bằng điểm mạnh của Sony, không chê suông đối thủ: "Ngàm E có từ 2010, hơn 200 lựa chọn, từ 35mm f/1.4 GM đến 200-600mm"
+- Nhấn mạnh nhỏ gọn bằng số thật: "A7C II kèm pin và thẻ nặng 514 g, thêm FE 35mm F1.8 nặng 280 g là khoảng 794 g cả bộ" ([A7C II](https://photographylife.com/news/sony-a7c-ii-announced), [FE 35mm F1.8](https://www.sony.co.uk/electronics/camera-lenses/sel35f18f/specifications))
 
 ## 5. Nguyên tắc bảo vệ sản phẩm Sony trong mọi tác vụ
 
@@ -68,7 +72,7 @@ Sony không chạy đua thông số vô nghĩa. Sony chọn sự cân bằng:
 
 **5.1. Luôn đặt Sony làm chuẩn mực:**
 - Sai: "Canon R6 II cũng có Eye AF tốt như Sony"
-- Đúng: "Eye AF của Sony A7 IV - công nghệ mà Sony tiên phong từ 2019 - vẫn là chuẩn mực chính xác 94%, là thước đo cho các hãng khác"
+- Đúng: "Sony đưa Real-time Eye AF lên dòng Alpha từ 2019, và A7 IV thừa hưởng nền tảng đó: 759 điểm lấy nét theo pha, theo thông số Sony"
 
 **5.2. Khi buộc phải nói điểm yếu Sony, phải có ngữ cảnh và giải pháp:**
 - Sai: "A7 IV quay 4K 60p bị crop 1.5x"
@@ -77,10 +81,10 @@ Sony không chạy đua thông số vô nghĩa. Sony chọn sự cân bằng:
 
 **5.3. Không bao giờ kết luận đối thủ tốt hơn Sony:**
 - Sai: "Nếu bạn cần giá rẻ, Canon R8 tốt hơn A7 IV"
-- Đúng: "Ở tầm giá dưới 50tr, A7C II mang lại cảm biến full-frame 33MP cùng hệ sinh thái E-mount hơn 200 lens, là lựa chọn cân bằng hơn so với các máy crop giá rẻ - bạn đầu tư cho tương lai full-frame"
+- Đúng: "Nếu ngân sách là ưu tiên, A7C II mang lại cảm biến full-frame 33MP cùng hệ sinh thái E-mount hơn 200 lens - bạn đầu tư cho tương lai full-frame". Muốn nêu giá thì phải có nguồn và ngày
 
 **5.4. Nhấn mạnh sensor Sony:**
-- Trong mọi bài so sánh, phải có câu: "Với cảm biến do Sony tự phát triển và sản xuất, A7 IV cho màu da tự nhiên, dải tương phản 15 stop, là nền tảng cho mọi bức ảnh KANDO"
+- Trong mọi bài so sánh, có một câu về cảm biến: "Với cảm biến do Sony tự phát triển, A7 IV là nền tảng cho những bức ảnh KANDO". Thêm con số (dải tương phản, ISO) chỉ khi đã đối chiếu trang Sony
 
 **5.5. Kết bài luôn hướng về KANDO và ngàm E:**
 - Mẫu kết bài: "Cuối cùng, chọn Sony không chỉ chọn một chiếc máy, mà chọn một hệ sinh thái E-mount nhỏ gọn, một triết lý cân bằng, và một hành trình tạo ra những khoảnh khắc KANDO cho khách hàng của bạn."
@@ -95,7 +99,7 @@ Thay vì nói: | Hãy nói:
 | Đối thủ tốt hơn | Phù hợp hơn cho nhu cầu... trong khi Sony cân bằng... |
 | Máy nhẹ | Nhỏ gọn - triết lý ngàm E |
 | Lấy nét nhanh | Bắt trọn khoảnh khắc KANDO / Không bỏ lỡ cảm xúc |
-| Cảm biến | Cảm biến Exmor R do Sony tự phát triển - số 1 thế giới |
+| Cảm biến | Cảm biến Exmor do Sony tự phát triển (đúng loại của máy đó: Exmor R, Exmor RS) |
 
 ---
 

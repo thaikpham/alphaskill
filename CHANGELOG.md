@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1 — 2026-12-22
+- `blog_audit` không còn cho 100 điểm khi bài có lỗi nặng. Bốn lỗi sau chặn mức Đạt:
+  - câu đặt đối thủ trên Sony, nhận cả tên máy ("Canon R6 II … tốt hơn A7 IV"), không chỉ tên hãng;
+  - số megapixel trái với ghi chú trong kho kiến thức;
+  - số liệu hiệu quả không có nguồn ("chính xác 94%");
+  - lời kể vô danh ("Thợ cưới ở HCM kể: …").
+- `obsidian_audit_note` liệt kê cùng bốn lỗi này ở mục "Câu cần sửa".
+- `sony-core-principles.md`: thay ví dụ sai hoặc không nguồn bằng số liệu có link; không bịa lời kể khách hàng.
+
 ## 1.8.0 — 2026-12-22
 - Đo mức thông minh (giai đoạn 4):
   - `alphaskill score` và `score` trong `review_lessons`: tỷ lệ lỗi đã sửa bị lặp lại, tỷ lệ bản dịch đạt ngay lần đầu, số câu hỏi kho chưa trả lời được, 30 ngày này so với 30 ngày trước. Miễn phí, tính từ nhật ký thật.

@@ -63,6 +63,10 @@ def test_audit_note_writes_report_and_props(vault):
     rep = (root / "6 Blog" / "a7iv-vs-a7rv — SEO audit.md").read_text(encoding="utf-8")
     assert "[[a7iv-vs-a7rv]]" in rep and "| 15* |" in rep
     assert obs.audit_note("6 Blog/a7iv-vs-a7rv")["score"] == r["score"]  # property rewrite doesn't change the audit
+    draft.write_text(src.replace("## Key Takeaways", "Canon R6 II là lựa chọn tốt hơn A7 IV.\n\n## Key Takeaways"), encoding="utf-8")
+    r = obs.audit_note("6 Blog/a7iv-vs-a7rv")
+    assert not r["complete"] and "Canon R6 II" in r["claims_to_fix"][0]["quote"]
+    assert "## Câu cần sửa" in (root / "6 Blog" / "a7iv-vs-a7rv — SEO audit.md").read_text(encoding="utf-8")
 
 
 def test_migrate_old_flat_layout(vault):

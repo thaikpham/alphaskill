@@ -392,7 +392,8 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: lis
     """Chấm bài blog một lượt theo 40 tiêu chí checklist (SEO 1–10, AIO 11–25, Schema 26–35, Brand 36–40). Chỉ đọc, không ghi file.
     Trả về overall_score, verdict (Đạt ≥80 / Cần sửa 60–79 / Thấp <60; tiêu chí bắt buộc fail thì không Đạt, kèm verdict_reason),
     groups, aio_group_score, failed (chỉ fail: id, line, quote, fix), manual_review (người duyệt), not_applicable (kèm lý do),
-    not_checked (chưa có bộ kiểm), required_failed. check_links=True mới gọi mạng kiểm link sống. today: YYYY-MM-DD, trống = hôm nay."""
+    not_checked (chưa có bộ kiểm), required_failed.
+    Chặn mức Đạt khi có: câu đặt đối thủ trên Sony (39), megapixel trái kho kiến thức (17), số liệu hiệu quả không nguồn (16), lời kể vô danh (25). check_links=True mới gọi mạng kiểm link sống. today: YYYY-MM-DD, trống = hôm nay."""
     if secondary_keywords is None:
         secondary_keywords = []
     res = blog.blog_audit(markdown, primary_keyword, secondary_keywords, check_links, today)
