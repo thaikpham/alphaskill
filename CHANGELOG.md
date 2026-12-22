@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1 — 2026-12-22
+- `data-sample/`: 46 ghi chú kiến thức và các quyết định thuật ngữ ngày 26/11/2026.
+
 ## 1.5.0 — 2026-12-22
 - Giữ bộ nhớ và cập nhật tới máy đã cài (giai đoạn 2):
   - Thư mục dữ liệu tự tạo chỉ còn phần người dùng đã học; dữ liệu gốc đọc từ plugin nên cập nhật plugin là có ngay. Bản chép cũ tự tách ở lần chạy đầu, có bản sao lưu bên cạnh. Bộ đầy đủ (alphaskill-data) không đổi.

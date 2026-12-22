@@ -1,4 +1,4 @@
-# Sony Alpha Việt: viết blog SEO/AIO (v1.5.0)
+# Sony Alpha Việt: viết blog SEO/AIO (v1.5.1)
 
 > Quy tắc viết blog SEO/AIO cho Sony Alpha Việt: bảo vệ Sony, checklist 40 tiêu chí, khung bài, FAQ schema, quy tắc đăng ColorLab.
 
