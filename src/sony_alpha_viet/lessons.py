@@ -128,6 +128,7 @@ def relevant(text: str, *modes: str, limit: int = 3, general: int = 0) -> list[d
     scored = [(_match(r["topic"], f"{r['before']} {r['after']}", text), r) for r in rows]
     hits = [r for s, r in sorted(scored, key=lambda x: -x[0]) if s >= 0.6][:limit]
     hits += [r for r in rows if not r["topic"] and r not in hits][:general]
+    _see_used(r["id"] for r in hits)
     return [view(r) for r in hits]
 
 
@@ -166,6 +167,7 @@ def repeats(text: str, *modes: str, limit: int = 5) -> list[dict]:
         if line:
             out.append({"lesson": r["id"], "line": line, "found": _cut(wrong, 200), "corrected_to": _cut(right, 200),
                         **({"corrected_times": times} if times > 1 else {}), **({"why": r["why"]} if r["why"] else {})})
+    _see_used({h["lesson"] for h in out[:limit]})
     return out[:limit]
 
 
@@ -182,6 +184,12 @@ def observe(kind: str, key: str, once: str = "", **data) -> None:
             core._append(SEEN, {"id": oid, "time": now, "kind": kind, "key": key, **data})
     except OSError:
         pass
+
+
+def _see_used(ids) -> None:
+    """These lessons were handed to the assistant. Once a month each is enough to tell a lesson that works from a forgotten one (tidy.py)."""
+    for i in ids:
+        observe("used", i, once=memory._now()[:7])
 
 
 def see_translation(en: str, ok: bool) -> None:
@@ -257,6 +265,8 @@ def review(store, approve: list[str] | None = None, reject: list[str] | None = N
     for wanted, status in [(i, "active") for i in approve or []] + [(i, "rejected") for i in reject or []]:
         row = next((r for r in rows if r["id"] == wanted), None)
         if row:
+            if status == "active" and row["status"] == "active":  # "keep it", said about a clean-up proposal: tidy.py leaves it alone from now on
+                row["kept"] = True
             row.update({"status": status, "updated": memory._now()})
             row.pop("doubt", None)
             if status == "active":

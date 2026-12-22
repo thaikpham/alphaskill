@@ -19,38 +19,42 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      GH_TOKEN: ${{ github.token }}
       SONY_VN_DATA: ${{ github.workspace }}/data
       SONY_VN_SYNC: '0'
       BRANCH: tidy/lessons
-    steps:
+    steps: # the token is only in the two steps that call GitHub, not where other people's packages run
       - uses: actions/checkout@v4
-        with: { path: data }
+        with: { path: data, persist-credentials: false }
       - uses: actions/checkout@v4
         with: { repository: thaikpham/alphaskill, path: skill, persist-credentials: false }
       - uses: astral-sh/setup-uv@v5
 
-      - name: Plan
+      - name: What was turned down before
+        env: { GH_TOKEN: '${{ github.token }}' }
+        working-directory: data
         run: |
-          cd skill
-          uv run --no-dev -q alphaskill tidy --apply --report "$RUNNER_TEMP/body.md" > /dev/null
+          gh pr list --head "$BRANCH" --state closed --limit 200 --json body,mergedAt \
+            --jq '.[] | select(.mergedAt == null) | .body' > "$RUNNER_TEMP/declined.md"
+
+      - name: Plan
+        working-directory: skill
+        run: uv run --no-dev -q alphaskill tidy --apply --declined "$RUNNER_TEMP/declined.md" --report "$RUNNER_TEMP/body.md" > /dev/null
 
       - name: Open or refresh the pull request
+        env: { GH_TOKEN: '${{ github.token }}' }
         working-directory: data
         run: |
           git add -- lessons.jsonl 2>/dev/null || true
           open=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if git diff --cached --quiet; then
             echo "Không có bài học nào cần dọn."
-            [ -z "$open" ] || gh pr close "$open" --comment "Không còn gì để dọn."
+            if [ -n "$open" ]; then # closed by this job, not turned down by the user: take the list out first
+              gh pr edit "$open" --body "Không còn gì để dọn."
+              gh pr close "$open"
+            fi
             exit 0
           fi
-          mark=$(grep -o 'tidy:[0-9a-f]*' "$RUNNER_TEMP/body.md" | tail -1)
-          if gh pr list --head "$BRANCH" --state closed --limit 100 --json body,mergedAt \
-               --jq '.[] | select(.mergedAt == null) | .body' | grep -qF "$mark"; then
-            echo "Bạn đã đóng đúng đề xuất này, không mở lại."
-            exit 0
-          fi
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "Dọn bài học: gộp bài trùng, bỏ bài cũ"

@@ -1,7 +1,7 @@
 """Weekly clean-up of the lessons, and lessons sent by other people. No model call.
 
-`plan` proposes three things: join two lessons that say the same, retire the older of two that contradict each other, retire a lesson nobody
-needed for a long time. Nothing is deleted: a retired row stays in lessons.jsonl with its reason, and the user decides on the pull request
+`plan` proposes three things: join two lessons that say the same, retire the older of two that contradict each other, retire a lesson that has
+not come up in any work for a long time. Nothing is deleted: a retired row stays in lessons.jsonl with its reason, and the user decides on the pull request
 that data-workflow/tidy-lessons.yml opens in the private data repo.
 
 Other people's lessons travel only as a file they made themselves with `alphaskill share`; `share --import` puts them in the waiting list."""
@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import difflib
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -56,23 +55,35 @@ def _stamp(r: dict) -> str:
     return r.get("updated") or r.get("added") or ""
 
 
-def plan(rows: list[dict], now: str = "", old_days: int = OLD_DAYS) -> list[dict]:
-    """[{"kind": "merge" | "contradiction" | "old" | "waiting", "drop": row, "keep": row or absent}], each row dropped at most once."""
+def key(kind: str, drop: dict, keep: dict | None = None) -> str:
+    """Names one proposal, whichever of the two rows it would drop."""
+    return f"{kind}:{'+'.join(sorted(r['id'] for r in (drop, keep) if r))}"
+
+
+def plan(rows: list[dict], seen: list[dict] = (), now: str = "", old_days: int = OLD_DAYS, declined=()) -> list[dict]:
+    """[{"kind": "merge" | "contradiction" | "old" | "waiting", "key", "drop": row, "keep": row or absent}], each row dropped at most once.
+    seen: observations. declined: keys the user turned down. A lesson they said to keep is never dropped, nor is anything dropped for it."""
     end = dt.datetime.fromisoformat(now or memory._now())
     before = lambda days: (end - dt.timedelta(days=days)).isoformat(timespec="seconds")
     kept, out = [], []
     for r in sorted((r for r in rows if r["status"] == "active"), key=_stamp, reverse=True):  # newest first: it is the one that stays
         for k in kept:
             kind = "merge" if _same_lesson(k, r) else "contradiction" if _contradict(k, r) else ""
-            if kind:
-                out.append({"kind": kind, "drop": r, "keep": k})
+            if kind and not (k.get("kept") or r.get("kept")) and key(kind, r, k) not in declined:
+                out.append({"kind": kind, "key": key(kind, r, k), "drop": r, "keep": k})
                 break
         else:
             kept.append(r)
     joined = {p["keep"]["id"] for p in out if p["kind"] == "merge"}  # made more than once: still needed
-    out += [{"kind": "old", "drop": r} for r in kept if r.get("count", 1) == 1 and r["id"] not in joined and _stamp(r) < before(old_days)]
-    out += [{"kind": "waiting", "drop": r} for r in rows if r["status"] == "pending" and _stamp(r) < before(WAITING_DAYS)]
-    return out
+    # A lesson that works is followed, so it is never repeated: "old" asks whether it still comes up, and only once use has been logged that long.
+    # One without a topic holds for every piece of work and never gets old.
+    used = {o["key"]: o["time"] for o in sorted(seen, key=lambda o: o["time"]) if o["kind"] == "used"}
+    logged = min((o["time"] for o in seen if o["kind"] == "used"), default="9") < before(old_days)
+    out += [{"kind": "old", "key": key("old", r), "drop": r} for r in kept
+            if logged and r["topic"] and r.get("count", 1) == 1 and r["id"] not in joined and not r.get("kept")
+            and max(_stamp(r), used.get(r["id"], "")) < before(old_days)]
+    out += [{"kind": "waiting", "key": key("waiting", r), "drop": r} for r in rows if r["status"] == "pending" and _stamp(r) < before(WAITING_DAYS)]
+    return [s for s in out if s["key"] not in declined]
 
 
 def apply(rows: list[dict], steps: list[dict], now: str = "") -> list[dict]:
@@ -89,9 +100,9 @@ def apply(rows: list[dict], steps: list[dict], now: str = "") -> list[dict]:
     return rows
 
 
-def signature(steps: list[dict]) -> str:
-    """Names this exact set of proposals, so that a pull request the user closed is not opened again."""
-    return hashlib.sha1("|".join(sorted(f"{s['kind']}:{s['drop']['id']}" for s in steps)).encode()).hexdigest()[:12]
+def declined_in(text: str) -> set[str]:
+    """Keys of the proposals in the pull requests the user closed (their descriptions, as `report` wrote them)."""
+    return {k for line in re.findall(r"<!-- tidy (.*?) -->", text) for k in line.split()}
 
 
 def _quote(r: dict) -> str:
@@ -101,7 +112,7 @@ def _quote(r: dict) -> str:
 
 
 TITLES = {"merge": "Gộp bài học trùng nhau", "contradiction": "Hai bài trái nhau, giữ bài mới hơn",
-          "old": "Bài cũ, chưa phải nhắc lại lần nào", "waiting": "Bài chờ duyệt quá lâu"}
+          "old": "Bài cũ, lâu không công việc nào dùng tới", "waiting": "Bài chờ duyệt quá lâu"}
 
 
 def report(rows: list[dict], steps: list[dict]) -> str:
@@ -119,15 +130,15 @@ def report(rows: list[dict], steps: list[dict]) -> str:
     waiting = [r for r in rows if r["status"] == "pending" and r["id"] not in {s["drop"]["id"] for s in steps}]
     if waiting:
         out += [f"## Đang chờ bạn duyệt ({len(waiting)}), PR này không đổi", "", *(f"- {r['id']}: {_quote(r)}" for r in waiting[:20]), ""]
-    return "\n".join([*out, "**Muốn giữ một bài cũ:** nói với Claude \"giữ bài học <mã>\"; lần chạy sau sẽ bỏ nó khỏi đề xuất.",
-                      "**Không đồng ý tất cả:** đóng PR; đúng danh sách này sẽ không được mở lại.", "", f"<!-- tidy:{signature(steps)} -->", ""])
+    return "\n".join([*out, "**Muốn giữ một bài:** nói với Claude \"giữ bài học <mã>\"; bài đó sẽ không bị đề xuất bỏ hay gộp nữa. Với hai bài trái nhau, bài bạn giữ sẽ thắng.",
+                      "**Không đồng ý:** đóng PR; những đề xuất trong PR này sẽ không được đưa ra lại.", "", f"<!-- tidy {' '.join(s['key'] for s in steps)} -->", ""])
 
 
 # ---------------- lessons from other people ----------------
 def _private_strings(store) -> list[str]:
-    """English menu strings that only the private memory has. One-word strings are ordinary words."""
-    known = {g["en"].lower() for g in store.glossary if not SNUMBER.search(json.dumps(g, ensure_ascii=False))}
-    return [s for s in {" ".join(t["en"].lower().split()) for t in store.tm} if len(s.split()) >= 2 and s not in known]
+    """Menu strings, English and Vietnamese, that only the private memory has. One-word strings are ordinary words."""
+    known = {g[k].lower() for g in store.glossary for k in ("en", "vi", "short") if g.get(k) and not SNUMBER.search(json.dumps(g, ensure_ascii=False))}
+    return [s for s in {" ".join(core.nfc(t[k]).lower().split()) for t in store.tm for k in ("en", "vi")} if len(_words(s)) >= 2 and s not in known]
 
 
 def shareable(store) -> tuple[list[dict], int]:
@@ -170,10 +181,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Gộp bài học trùng, bỏ bài cũ. Mặc định chỉ xem trước, không đổi gì.")
     ap.add_argument("--apply", action="store_true", help="ghi vào lessons.jsonl")
     ap.add_argument("--report", metavar="FILE", help="ghi phần mô tả PR ra file")
-    ap.add_argument("--days", type=int, default=OLD_DAYS, help=f"bài không được nhắc lại sau số ngày này là cũ (mặc định {OLD_DAYS})")
+    ap.add_argument("--declined", metavar="FILE", help="mô tả của các PR đã đóng: không đề xuất lại những mục trong đó")
+    ap.add_argument("--days", type=int, default=OLD_DAYS, help=f"bài không được dùng tới sau số ngày này là cũ (mặc định {OLD_DAYS})")
     a = ap.parse_args()
     rows = lessons.load()
-    steps = plan(rows, old_days=a.days)
+    declined = declined_in(Path(a.declined).read_text(encoding="utf-8")) if a.declined else set()
+    steps = plan(rows, core._load(lessons.SEEN, []), old_days=a.days, declined=declined)
     text = report(rows, steps) if steps else "Không có bài học nào cần dọn.\n"
     if a.report:
         Path(a.report).write_text(text if steps else "", encoding="utf-8")
@@ -201,5 +214,5 @@ def share_main() -> int:
         print(f"{path} đã có, không ghi đè. Chọn tên khác.")
         return 1
     path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"Đã ghi {len(rows)} bài học vào {path}. Giữ lại {held} bài vì có chuỗi menu nội bộ. Hãy đọc file trước khi gửi cho người khác.")
+    print(f"Đã ghi {len(rows)} bài học vào {path}. Giữ lại {held} bài vì có chuỗi menu tiếng Anh, bản dịch menu hoặc S-number chỉ có trong bộ nhớ của bạn. Hãy đọc file trước khi gửi cho người khác.")
     return 0

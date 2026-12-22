@@ -86,9 +86,9 @@ Tự ghi nhận ở cả 4 chế độ (`src/sony_alpha_viet/lessons.py`), khôn
 - Hook `Stop` (`hooks/stop.py`): cuối lượt, nếu người dùng vừa sửa nội dung mà chưa có tool ghi nào được gọi thì nhắc AI một lần. Tắt: `SONY_VN_REMIND=0`.
 
 Dọn bài học và nhận bài học của người khác (`src/sony_alpha_viet/tidy.py`), không gọi model:
-- `uv run alphaskill tidy`: xem trước việc gộp bài trùng, bỏ bài cũ (180 ngày không được nhắc lại), bỏ bài trái với bài mới hơn, bỏ bài chờ duyệt quá 90 ngày. `--apply` mới ghi. Bài bị bỏ chỉ đổi trạng thái `retired`, không bị xóa.
-- `data-workflow/tidy-lessons.yml`: workflow mẫu, chép vào `.github/workflows/` của alphaskill-data. Mỗi sáng thứ Hai chạy lệnh trên rồi mở PR trong repo riêng đó để người dùng duyệt. Người dùng nói "giữ bài học <mã>" thì gọi `review_lessons(approve=[mã])`.
-- `uv run alphaskill share FILE`: ghi bài học đã xác nhận ra file để người dùng tự đọc rồi tự gửi; bỏ mọi bài chế độ menu, bài nhắc chuỗi menu riêng hoặc S-number. `share FILE --import` đưa file người khác vào hàng chờ duyệt.
+- `uv run alphaskill tidy`: xem trước việc gộp bài trùng, bỏ bài cũ (có chủ đề mà 180 ngày không công việc nào dùng tới; dùng tới được ghi trong `observations.jsonl`, loại `used`), bỏ bài trái với bài mới hơn, bỏ bài chờ duyệt quá 90 ngày. `--apply` mới ghi. Bài bị bỏ chỉ đổi trạng thái `retired`, không bị xóa.
+- `data-workflow/tidy-lessons.yml`: workflow mẫu, chép vào `.github/workflows/` của alphaskill-data. Mỗi sáng thứ Hai chạy lệnh trên rồi mở PR trong repo riêng đó để người dùng duyệt. Người dùng nói "giữ bài học <mã>" thì gọi `review_lessons(approve=[mã])`: bài đó không bị đề xuất nữa. Đề xuất nằm trong PR đã đóng cũng không được đưa ra lại.
+- `uv run alphaskill share FILE`: ghi bài học đã xác nhận ra file để người dùng tự đọc rồi tự gửi; bỏ mọi bài chế độ menu, bài nhắc chuỗi menu riêng (tiếng Anh hoặc bản dịch) hoặc S-number. `share FILE --import` đưa file người khác vào hàng chờ duyệt.
 
 Đo mức thông minh:
 - `uv run alphaskill score [SỐ_NGÀY]` (`src/sony_alpha_viet/score.py`, cũng có trong `review_lessons` → `score`): miễn phí, tính từ nhật ký thật. Ba số: lỗi đã sửa bị lặp lại, bản dịch đạt ngay lần đầu, câu hỏi kho chưa trả lời được; so với khoảng thời gian liền trước. Kèm kiểm tra xem bộ nhớ hay quy tắc có làm hỏng lần sửa nào không.
