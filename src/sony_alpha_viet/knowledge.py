@@ -38,6 +38,39 @@ def fold(text: str) -> str:
     return re.sub(r"\s+", " ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()
 
 
+# Words that say nothing about the topic, folded (one spelling can stand for several words)
+STOP = set("""la gi co khong nao sao vi the lam cach nhu thi de cho em anh chi minh toi ban may khi nen can bi duoc va hay hoac voi cua trong tren o ra
+vao mot nhung cac nay do day a nhe bao nhieu bang rat thay hon tu den se da dang phai muon hoi giup ve ai dau lai cung ma neu ta viec so the""".split())
+
+
+def content_words(text: str) -> list[str]:
+    return [t for t in re.findall(r"\w+", fold(text)) if t not in STOP]
+
+
+def note_text(n: dict) -> str:
+    return " ".join([*_names(n), n["body"]])
+
+
+def coverage(query: str, texts: list[str] | None = None) -> float:
+    """0–1: how much of the query's own words, and of its neighbouring word pairs, one note contains. search() always finds something close;
+    this tells whether that is an answer. Pairs matter because Vietnamese words are written as several syllables ("pháo hoa")."""
+    if texts is None:
+        texts = [note_text(n) for n in load()]
+    docs = [re.findall(r"\w+", fold(t)) for t in texts]
+    q = re.findall(r"\w+", fold(query))
+    words, pairs = {t for t in q if t not in STOP}, {(a, b) for a, b in zip(q, q[1:]) if a not in STOP and b not in STOP}
+    if not words or not docs:
+        return 0.0
+    sets = [set(d) for d in docs]
+    weight = {w: math.log(1 + len(docs) / (1 + sum(w in s for s in sets))) for w in words}
+    best = 0.0
+    for d, s in zip(docs, sets):
+        single = sum(weight[w] for w in words if w in s) / sum(weight.values())
+        near = len(pairs & set(zip(d, d[1:]))) / len(pairs) if pairs else single
+        best = max(best, (single + near) / 2)
+    return best
+
+
 def sha1(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
 

@@ -12,6 +12,8 @@ __pycache__
 *.epub
 /tm.jsonl
 /feedback.jsonl
+lessons.jsonl
+observations.jsonl
 /LEARNING_LOG.md
 /knowledge/
 

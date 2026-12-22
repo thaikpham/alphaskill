@@ -64,7 +64,7 @@ Plugin: sony-alpha-viet@alphaskill
 
 Dữ liệu chia hai phần:
 - Công khai, nằm trong `data-sample/` (cũng là dữ liệu API công khai): `glossary.json`, `rules.json` đã lọc, `exceptions.json`, `keep_english.json`, `rules.md`, và ghi chú kho kiến thức `knowledge/*.md` đã qua kiểm tra không có S-number. `tm.jsonl` và `feedback.jsonl` trong bản công khai là file rỗng.
-- Riêng tư, nằm trong repo alphaskill-data, đặt ở máy qua `SONY_VN_DATA`: bộ nhớ dịch `tm.jsonl`, `feedback.jsonl`, `LEARNING_LOG.md`, tài liệu Sony gốc (PDF, XLSX) đã ingest. Không đưa các mục này lên repo code.
+- Riêng tư, nằm trong repo alphaskill-data, đặt ở máy qua `SONY_VN_DATA`: bộ nhớ dịch `tm.jsonl`, `feedback.jsonl`, `lessons.jsonl`, `observations.jsonl`, `LEARNING_LOG.md`, tài liệu Sony gốc (PDF, XLSX) đã ingest. Không đưa các mục này lên repo code.
 MCP tìm thư mục dữ liệu theo thứ tự:
 - Ưu tiên 1: $SONY_VN_DATA
 - Ưu tiên 2: ~/.config/sony-alpha-viet/config.json { "data": "/path" }
@@ -79,7 +79,12 @@ Hai kiểu thư mục dữ liệu:
 - Hai máy cùng sửa thì gộp theo từng mục; mục trái nhau: bản duyệt thắng bản nháp, mục khóa thắng mục chưa khóa, quy tắc đã tắt thì vẫn tắt, còn lại lấy bản mới hơn; ghi vào `LEARNING_LOG.md`. Trùng ở ghi chú `.md` thì dừng, không đổi gì. Không bao giờ force push.
 - Tắt: `SONY_VN_SYNC=0` hoặc `"sync": false` trong config.json. Chạy tay: `uv run python -m sony_alpha_viet.sync status|pull|push|end`.
 
-Files: glossary.json, rules.json, exceptions.json, keep_english.json, tm.jsonl (bộ nhớ dịch), feedback.jsonl, rules.md, LEARNING_LOG.md
+Tự ghi nhận ở cả 4 chế độ (`src/sony_alpha_viet/lessons.py`), không chạy ở chế độ công khai (`--read-only`):
+- `lessons.jsonl`: bài học từ `record_lesson` (trước, sau, lý do, ai sửa). Chỉ bài học `by="user"` không trúng từ cấm, hoặc đã duyệt qua `review_lessons`, mới được trả kèm khi tra cứu.
+- `observations.jsonl`: server tự ghi câu hỏi kho chưa trả lời được, tiêu chí blog mà bản chấm đầu tiên của mỗi bài trượt, quy tắc dựng sẵn bị người dùng sửa ngược.
+- Hook `Stop` (`hooks/stop.py`): cuối lượt, nếu người dùng vừa sửa nội dung mà chưa có tool ghi nào được gọi thì nhắc AI một lần. Tắt: `SONY_VN_REMIND=0`.
+
+Files: glossary.json, rules.json, exceptions.json, keep_english.json, tm.jsonl (bộ nhớ dịch), feedback.jsonl, lessons.jsonl, observations.jsonl, rules.md, LEARNING_LOG.md
 
 Thư mục data là repo git riêng, commit được.
 
@@ -133,12 +138,12 @@ Nếu thiếu model máy, ngôn ngữ nguồn, từ khóa chính -> hỏi 1 lư�
 
 ## Tool MCP
 
-47 tool, theo chế độ:
+49 tool, theo chế độ:
 
 - **Dữ liệu:** data_info, get_guidelines
 - **A · Dịch menu:** lookup_term, search_memory, prepare_batch, check_translation, check_fit, suggest_short, consistency_report
 - **A · File Sony *_VN.xls:** xls_read, xls_review, xls_write, xls_apply_agreed
-- **Ghi nhớ, tự học:** record_term, record_feedback, remember_translation, ban_term, keep_english, learn, review_memory, disable_rule, commit_memory
+- **Ghi nhớ, tự học:** record_term, record_feedback, record_lesson, review_lessons, remember_translation, ban_term, keep_english, learn, review_memory, disable_rule, commit_memory
 - **B · Tài liệu Sony:** lookup_prose_term, ingest_docs, ingest_helpguide, search_docs, docs_term_report
 - **C · Blog SEO + AIO:** slugify, count_words, style_lint, blog_audit, seo_audit, faq_schema, aio_audit, paa_generator, citation_checker, freshness_check, brand_voice_checker
 - **C · Đăng lên alphacolorlab.com:** colorlab_article (Markdown → khối của site + lỗi theo mã site), colorlab_html (trang HTML giống /blog, hoặc khối dán CMS), colorlab_pack (ghi content pack vào repo site + chạy cổng kiểm) — xem https://raw.githubusercontent.com/thaikpham/alphaskill/main/skills/sony-alpha-viet/references/colorlab-vi.md
@@ -152,8 +157,8 @@ Prompts: /sony-alpha-viet:translate_menu, /sony-alpha-viet:write_blog, /sony-alp
 uv sync
 uv run alphaskill check (ruff + pytest + build --check + phiên bản, như CI)
 Một lệnh cho mọi việc: `uv run alphaskill` liệt kê serve, info, agent, review-pairs, obsidian, build, export, publish, check. Lệnh cũ (`sony-alpha-viet-mcp`, `scripts/*.py`) vẫn chạy.
-Env: SONY_VN_DATA, SONY_VN_FONT, SONY_VN_SYNC
+Env: SONY_VN_DATA, SONY_VN_FONT, SONY_VN_SYNC, SONY_VN_REMIND
 Phiên bản: sửa file đi kèm plugin (src, skills, data-sample, hooks, manifest) thì chạy `python3 scripts/version.py bump [X.Y.Z]`; máy đã cài chỉ nhận bản mới khi số này tăng. CI chặn khi quên.
 API công khai (chỉ đọc): https://api.alphacolorlab.com — `GET /v1` (danh sách tool + tham số), `GET /v1/<tool>?…` hoặc `POST /v1/<tool>` JSON, MCP ở `/mcp`. Chạy trên máy: `uv run sony-alpha-viet-mcp --http --read-only --port 8765`. Deploy: Cloudflare Worker `alphaskill-api` + Container (`wrangler.jsonc`, `worker/index.ts`, `Dockerfile`): Workers Builds chạy `npx wrangler deploy` khi push lên `main`, container chạy `sony-alpha-viet-mcp --http --read-only` trên `data-sample/`. `api/index.py` + `vercel.json` là bản Vercel cũ.
 
-Hook (`.claude/settings.json` → `scripts/claude_hook.py`): chặn commit/push file dữ liệu vào repo code (PDF, XLSX, tm.jsonl, LEARNING_LOG.md, knowledge/ — chúng thuộc alphaskill-data) và tự build lại `portable/` sau khi sửa `skills/sony-alpha-viet/`.
+Hook (`.claude/settings.json` → `scripts/claude_hook.py`): chặn commit/push file dữ liệu vào repo code (PDF, XLSX, tm.jsonl, lessons.jsonl, LEARNING_LOG.md, knowledge/ — chúng thuộc alphaskill-data) và tự build lại `portable/` sau khi sửa `skills/sony-alpha-viet/`.

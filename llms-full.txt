@@ -1,4 +1,4 @@
-# Sony Alpha Việt: quy tắc lõi cho AI (v1.6.0)
+# Sony Alpha Việt: quy tắc lõi cho AI (v1.7.0)
 
 > Quy tắc dịch menu máy ảnh Sony EN/JP sang tiếng Việt, dịch tài liệu Sony và bảng thuật ngữ. Không cần MCP. Đọc hết file này rồi làm theo vai trò ở mục 1.
 
@@ -212,12 +212,13 @@ Nguyên tắc: ghi nhận mọi thứ, nhưng chỉ tự áp dụng khi đã qua
 - Bản AI tự dịch, máy kiểm ổn → `mcp__sony-alpha-viet__remember_translation(en, vi, project)`: lưu **nháp** (`ai-draft`). Nháp không ghi đè bản đã duyệt và không bao giờ là `exact_match` (`prepare_batch` trả riêng ở `draft_match`).
 - Người dùng chốt thuật ngữ → `mcp__sony-alpha-viet__record_term(en, vi, short, note)`.
 - Người dùng sửa bản dịch → `mcp__sony-alpha-viet__record_feedback(en, wrong, right, reason, always=…)`; `always=True` khi họ nói "luôn luôn / từ nay". Kết quả có `auto_disabled` (quy tắc tự học vừa bị tắt vì làm hỏng bản người dùng sửa), `builtin_rules_conflict` (quy tắc dựng sẵn trái bản sửa, không tự tắt) và `pending`: báo cả ba cho người dùng.
+- `prepare_batch` trả `lessons`: lần sửa trước của chuỗi tương tự kèm lý do (vì vậy luôn điền `reason` cho `record_feedback`). Quy ước chung không gắn với một chuỗi → `record_lesson("menu", "", quy ước, by="user")`.
 - Người dùng duyệt (không sửa) → `mcp__sony-alpha-viet__remember_translation(en, vi, project, approved=True)`. Chỉ đặt `approved=True` khi chính người dùng đã nói đồng ý; máy kiểm `ok` không phải là duyệt.
 - Người dùng cấm một cách dịch → `mcp__sony-alpha-viet__ban_term(pattern, why)`.
 - **Người dùng giữ một thuật ngữ tiếng Anh** (`record_feedback` trả về `keep_english_candidates`, hoặc họ nói "giữ tiếng Anh") → `mcp__sony-alpha-viet__keep_english(term, {"<biến thể tiếng Việt>": "{term}"}, apply=False)` để xem trước số chuỗi bộ nhớ/quy tắc/thuật ngữ bị ảnh hưởng → báo con số → `apply=True` khi người dùng đồng ý (hoặc đã nói "áp dụng cho toàn bộ"). Ghi tiếp các bản người dùng sửa nguyên văn bằng `record_feedback`.
 - Người dùng rút gọn bản dịch tràn khung → `record_feedback` (engine học quy tắc rút gọn chỉ áp khi tràn).
 - **`learn()` tự bật quy tắc** khi cùng một cách sửa gặp ở ít nhất 2 chuỗi tiếng Anh khác nhau và chạy thử không làm đổi thuật ngữ hay bản đã duyệt nào. Quy tắc chỉ áp cho cụm tiếng Anh chung của các chuỗi đó (`en_scope`); không có cụm chung thì là quy tắc văn phong, áp mọi nơi. Còn lại nằm ở `pending` kèm lý do, phạm vi, ví dụ chuỗi bị đổi: trình người dùng, rồi `learn(approve=[id])` hoặc `learn(reject=[id])` theo quyết định của họ. Mục trái thuật ngữ khóa (`approvable=False`) không duyệt được; muốn đổi thì `record_term`.
-- Cuối phiên: `mcp__sony-alpha-viet__learn()` → `mcp__sony-alpha-viet__review_memory()` (xem `learned_rules_contradict_approved`; quy tắc sai → `disable_rule`) → `mcp__sony-alpha-viet__commit_memory("…")`. Báo ngắn những gì đã học.
+- Cuối phiên: `mcp__sony-alpha-viet__learn()` → `mcp__sony-alpha-viet__review_memory()` (xem `learned_rules_contradict_approved`; quy tắc sai → `disable_rule`) → `mcp__sony-alpha-viet__review_lessons()` → `mcp__sony-alpha-viet__commit_memory("…")`. Báo ngắn những gì đã học.
 - `commit_memory` lưu và đẩy lên repo dữ liệu riêng (nếu có remote). Đọc `sync` trong kết quả: `ok=False` → báo người dùng là chưa đẩy được và lý do; có `conflicts` → đưa từng mục cho người dùng (đã giữ gì, bỏ gì), sai thì `record_term` hoặc `record_feedback` lại. Phiên cloud có thể đóng bất cứ lúc nào: gọi ngay sau mỗi nhóm mục người dùng chốt, đừng đợi cuối phiên.
 - Không ghi nhớ khi người dùng chưa đồng ý; không ghi đè thuật ngữ khóa khi chưa được xác nhận.
 

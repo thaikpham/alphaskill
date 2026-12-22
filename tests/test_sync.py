@@ -73,6 +73,17 @@ def test_both_changed_merges_items_and_reports_conflict(two):
         assert git(d, "status", "--porcelain") == ""
 
 
+def test_lessons_and_observations_of_both_machines_are_kept(two):
+    a, b = two  # neither file existed when the machines last agreed
+    for d, n in ((a, "a"), (b, "b")):
+        for name, key in (("lessons.jsonl", "updated"), ("observations.jsonl", "time")):
+            (d / name).write_text(json.dumps({"id": n, key: n}) + "\n", encoding="utf-8")
+        assert sync.end(d)["ok"]
+    assert sync.pull(a)["ok"]
+    for d in (a, b):
+        assert all({x["id"] for x in rows(d / name)} == {"a", "b"} for name in ("lessons.jsonl", "observations.jsonl"))
+
+
 def test_note_conflict_stops_and_changes_nothing(two):
     a, b = two
     for d in (a, b):

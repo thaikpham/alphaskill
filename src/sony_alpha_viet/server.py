@@ -8,7 +8,7 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
-from . import core, memory, blog
+from . import core, lessons, memory, blog
 from . import obsidian, paths, sync
 from .paths import DATA, ensure_data_dir
 from .core import Store
@@ -32,7 +32,11 @@ mcp = FastMCP("sony-alpha-viet", instructions=(
     "→ blog_audit (chạy seo_audit + aio_audit + các mục còn lại; sửa theo kết quả; band Đạt ≥ 80; chỉ đọc) "
     "→ citation_checker (check link Tier 1) → freshness_check (kiểm tra độ mới so với tháng hiện tại) "
     "→ brand_voice_checker (bảo vệ Sony, sensor #1, ngàm E, KANDO) → faq_schema (tạo JSON-LD Article+FAQPage). "
-    "Nếu MCP không có, thực hiện kiểm tra thủ công từ checklist."))
+    "Nếu MCP không có, thực hiện kiểm tra thủ công từ checklist. "
+    "\n\n"
+    "**Tự ghi nhận (mọi quy trình)**: người dùng sửa bài viết, tài liệu, câu trả lời hoặc giáo án → record_lesson (by=\"user\"); sửa chuỗi menu → record_feedback. "
+    "Làm theo `lessons` và `repeated_mistakes` trong kết quả tool; thuật ngữ khóa luôn thắng bài học. "
+    "Đọc kết quả search_knowledge mà không thấy câu trả lời → gọi lại với unanswered=True. Cuối phiên: review_lessons, đưa `pending` cho người dùng quyết."))
 store = Store()
 LOCK = threading.RLock()  # a tool call and the background pull never touch the data files at the same time
 
@@ -58,7 +62,7 @@ def _layout(max_width, font_w, font_h, rows, linefeed):
 
 @tool
 def get_guidelines(section: str = "all") -> str:
-    """Quy tắc dịch, ngoại lệ giữ tiếng Anh và các thuật ngữ đã khóa. section: all | rules | exceptions | locked_terms | keep_english | learning_log."""
+    """Quy tắc dịch, ngoại lệ giữ tiếng Anh và các thuật ngữ đã khóa. section: all | rules | exceptions | locked_terms | keep_english | lessons | learning_log."""
     parts = []
     if section in ("all", "rules"):
         parts.append(paths.data_file(DATA, "rules.md").read_text(encoding="utf-8"))
@@ -71,7 +75,13 @@ def get_guidelines(section: str = "all") -> str:
     if section in ("all", "keep_english"):
         ke_list = [f"- {k['term']}: {', '.join(k.get('vi_variants', {}).keys())}" + (f" — {k['why']}" if k.get('why') else "") for k in store.keep]
         parts.append("## Thuật ngữ giữ tiếng Anh (keep_english)\n" + ("\n".join(ke_list) if ke_list else "Trống"))
-    if section in ("all", "learning_log") and (DATA / "LEARNING_LOG.md").exists():
+    if section in ("all", "lessons") and not PUBLIC:
+        rows = [r for r in lessons.active(*(("menu",) if section == "all" else ())) if section == "lessons" or not r["topic"]][:30 if section == "lessons" else 8]
+        if rows:
+            parts.append("## Bài học người dùng đã xác nhận (thuật ngữ khóa vẫn thắng)\n" + "\n".join(
+                f"- [{r['mode']}{', ' + r['topic'] if r['topic'] else ''}] " + (f"`{lessons._cut(r['before'], 200)}` → " if r["before"] else "")
+                + f"`{lessons._cut(r['after'], 200)}`" + (f" ({r['why']})" if r["why"] else "") for r in rows))
+    if section in ("all", "learning_log") and not PUBLIC and (DATA / "LEARNING_LOG.md").exists():
         parts.append((DATA / "LEARNING_LOG.md").read_text(encoding="utf-8")[-4000:])
     return "\n\n".join(parts)
 
@@ -92,8 +102,8 @@ def search_memory(text: str, limit: int = 5, min_score: float = 0.55) -> list[di
 @tool
 def prepare_batch(items: list[dict]) -> list[dict]:
     """Chuẩn bị dịch hàng loạt. items: [{id?, en, max_width?, font_w?, font_h?, rows?, linefeed?}].
-    Trả về cho mỗi chuỗi: exact_match (bản khớp 100%, không tính nháp), draft_match (bản AI nháp, cần kiểm lại), bộ nhớ gần giống, thuật ngữ liên quan."""
-    out = []
+    Trả về cho mỗi chuỗi: exact_match (bản khớp 100%, không tính nháp), draft_match (bản AI nháp, cần kiểm lại), bộ nhớ gần giống, thuật ngữ liên quan, `lessons` (lần sửa trước của chuỗi tương tự kèm lý do)."""
+    out, told = [], set()
     for it in items:
         en = it["en"]
         tm = core.search_tm(store, en, 3)
@@ -104,6 +114,11 @@ def prepare_batch(items: list[dict]) -> list[dict]:
         out.append({"id": it.get("id"), "en": en, "exact_match": exact["vi"] if exact else None,
                     "draft_match": draft["vi"] if draft and not exact else None,
                     "memory": tm, "terms": [{"en": g["en"], "vi": g["vi"], "short": g.get("short"), "locked": g.get("locked"), "note": g.get("note")} for g in terms]})
+        if not PUBLIC:
+            new = [x for x in lessons.menu(store, en) if json.dumps(x, sort_keys=True) not in told]  # each lesson once per batch
+            told.update(json.dumps(x, sort_keys=True) for x in new)
+            if new:
+                out[-1]["lessons"] = new
     return out
 
 
@@ -156,7 +171,26 @@ def record_feedback(en: str, wrong: str, right: str, reason: str = "", project: 
                     max_width: int = 0, font_w: int = 0, font_h: int = 0, rows: int = 1, linefeed: str = "Off") -> dict:
     """Ghi nhớ một lần người dùng sửa bản dịch. Lưu thành bản đã duyệt; quy tắc tự học nào làm hỏng bản này thì tự tắt (auto_disabled).
     always=True (người dùng nói "từ nay / luôn luôn"): lập quy tắc từ chính lần sửa này nếu qua kiểm tra, không thì nằm ở pending."""
-    return memory.record_feedback(store, en, wrong, right, reason, project, always, _layout(max_width, font_w, font_h, rows, linefeed))
+    res = memory.record_feedback(store, en, wrong, right, reason, project, always, _layout(max_width, font_w, font_h, rows, linefeed))
+    for rule in res["builtin_rules_conflict"]:
+        lessons.observe("rule", rule["id"], once=en, en=en, would_give=rule["would_give"])
+    return res
+
+
+@tool
+def record_lesson(mode: str, before: str, after: str, why: str = "", by: str = "ai", topic: str = "") -> dict:
+    """Ghi một lần sửa ngoài chuỗi menu (bài viết, tài liệu, câu trả lời, giáo án) để lần sau không lặp lại. Chuỗi menu: dùng record_feedback.
+    mode: blog (bài viết, caption) | document (tài liệu) | training (câu trả lời, giáo án) | menu (chỉ quy ước chung, before trống). before/after: đoạn bị sửa và bản sau (before trống = quy ước chung). why: lý do.
+    by: "user" CHỈ khi chính người dùng sửa hoặc yêu cầu; "reviewer" = người khác góp ý; "ai" = bạn tự rút ra. Hai loại sau nằm chờ người dùng duyệt.
+    topic: chủ đề hẹp (model, thuật ngữ, tên note) khi bài học chỉ đúng cho chủ đề đó; trống = áp cho mọi bài của chế độ."""
+    return lessons.record(store, mode, before, after, why, by, topic)
+
+
+@tool
+def review_lessons(approve: list[str] = None, reject: list[str] = None) -> dict:
+    """Những gì hệ thống tự ghi được và cần người dùng xem: bài học chờ duyệt, câu hỏi kho kiến thức chưa trả lời được, tiêu chí blog hay trượt,
+    quy tắc bị sửa ngược. approve / reject: id mà NGƯỜI DÙNG đã quyết; reject id của câu hỏi = đóng câu hỏi đó."""
+    return lessons.review(store, approve, reject)
 
 
 @tool
@@ -252,6 +286,24 @@ def xls_review(folder: str, out_csv: str = "") -> dict:
     return review.review_folder(folder, out_csv)
 
 
+def _add_lessons(result: dict, text: str) -> dict:
+    """What the user corrected before, next to the check of a draft. Keys appear only when there is something to say."""
+    if not PUBLIC:
+        for key, rows in (("repeated_mistakes", lessons.repeats(text, *lessons.PROSE)), ("lessons", lessons.relevant(text, *lessons.PROSE, general=3))):
+            if rows:
+                result[key] = rows
+    return result
+
+
+def _with_lessons(rows: list[dict], text: str, *modes: str, general: int = 0, **extra) -> list[dict]:
+    """Same for tools that return a list: one last element, only when needed."""
+    if not PUBLIC:
+        found = lessons.relevant(text, *modes, general=general)
+        last = {**({"lessons": found} if found else {}), **extra}
+        return rows + [last] if last else rows
+    return rows
+
+
 # === Blog tools ===
 
 @tool
@@ -269,13 +321,14 @@ def count_words(text: str) -> int:
 @tool
 def lookup_prose_term(query: str) -> list[dict]:
     """Tra cứu thuật ngữ trong glossary (EN/JP/Menu/Bài viết) — fuzzy match substring, case-insensitive."""
-    return blog.lookup_prose_term(query)
+    return _with_lessons(blog.lookup_prose_term(query), query, *lessons.PROSE)
 
 
 @tool
 def style_lint(text: str) -> dict:
-    """Kiểm tra văn phong: cụm AI-sounding, bị động, độ dài câu, "của" lặp, từ đôi, thập phân prose."""
-    return blog.style_lint(text)
+    """Kiểm tra văn phong: cụm AI-sounding, bị động, độ dài câu, "của" lặp, từ đôi, thập phân prose.
+    `repeated_mistakes`: cách viết người dùng từng sửa nay xuất hiện lại; `lessons`: bài học liên quan."""
+    return _add_lessons(blog.style_lint(text), text)
 
 
 @tool
@@ -301,8 +354,14 @@ def aio_audit(text: str, primary_keyword: str = "", article_type: str = "review"
 
 @tool
 def paa_generator(primary_keyword: str, audience: str = "người chụp ảnh", models: list[str] = None) -> dict:
-    """Gợi ý 10 câu People Also Ask (PAA) cho từ khóa Sony Alpha kèm gợi ý trả lời tự đứng 40-70 từ."""
-    return blog.paa_generator(primary_keyword, audience, models)
+    """Gợi ý 10 câu People Also Ask (PAA) cho từ khóa Sony Alpha kèm gợi ý trả lời tự đứng 40-70 từ.
+    Gọi đầu tiên khi viết bài: trả kèm `lessons` (điều người dùng từng sửa) và `often_failed` (tiêu chí bài trước hay trượt)."""
+    out = blog.paa_generator(primary_keyword, audience, models)
+    if not PUBLIC:
+        for key, rows in (("lessons", lessons.relevant(primary_keyword, *lessons.PROSE, general=5)), ("often_failed", lessons.often_failed())):
+            if rows:
+                out[key] = rows
+    return out
 
 
 @tool
@@ -333,7 +392,10 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: lis
     not_checked (chưa có bộ kiểm), required_failed. check_links=True mới gọi mạng kiểm link sống. today: YYYY-MM-DD, trống = hôm nay."""
     if secondary_keywords is None:
         secondary_keywords = []
-    return blog.blog_audit(markdown, primary_keyword, secondary_keywords, check_links, today)
+    res = blog.blog_audit(markdown, primary_keyword, secondary_keywords, check_links, today)
+    if not PUBLIC:
+        lessons.see_audit(markdown, res)
+    return _add_lessons(res, markdown)
 
 
 @tool
@@ -534,10 +596,17 @@ def docs_term_report() -> dict:
 
 
 @tool
-def search_knowledge(query: str, limit: int = 6) -> list[dict]:
-    """Tìm trong kho kiến thức nhiếp ảnh/giáo án của trainer; trả về đoạn liên quan nhất kèm note."""
+def search_knowledge(query: str, limit: int = 6, unanswered: bool = False) -> list[dict]:
+    """Tìm trong kho kiến thức nhiếp ảnh/giáo án của trainer; trả về đoạn liên quan nhất kèm note.
+    Phần tử cuối có thể là `lessons` (điều trainer từng sửa) hoặc `weak_match` (kho có vẻ chưa có câu trả lời; đã tự ghi lại câu hỏi).
+    unanswered=True: gọi lại sau khi đã đọc kết quả mà không có câu trả lời, để ghi câu hỏi vào danh sách cần bổ sung."""
     from . import knowledge
-    return knowledge.search(query, limit)
+    rows = knowledge.search(query, limit)
+    if PUBLIC:
+        return rows
+    gap = lessons.see_question(query, unanswered)
+    return _with_lessons(rows, query, "training", general=2,
+                         **({"weak_match": "Kho có vẻ chưa trả lời được câu này; đã ghi vào danh sách cần bổ sung. Nếu các đoạn trên không trả lời, nói rõ \"chưa có trong kho\"."} if gap else {}))
 
 
 @tool
@@ -553,7 +622,10 @@ def get_knowledge(note: str = "") -> dict:
 def add_knowledge(note: str, text: str, section: str = "Câu hỏi học viên hay hỏi") -> dict:
     """Thêm nội dung vào một note trong kho kiến thức."""
     from . import knowledge
-    return knowledge.add(note, text, section)
+    asked = lessons.open_questions()  # before the note exists: afterwards it already covers them
+    res = knowledge.add(note, text, section)
+    answered = [] if "error" in res else lessons.close_questions(asked, f"{note} {text}")
+    return {**res, **({"answered_questions": answered} if answered else {})}
 
 
 PUBLIC = False  # set by make_public(): callers' file paths are never read or written
@@ -623,7 +695,7 @@ def colorlab_pack(sources: list[str], name: str, repo: str = "", overwrite: bool
     return out
 
 
-WRITE_TOOLS = ("record_term", "record_feedback", "remember_translation", "ban_term", "keep_english", "learn",
+WRITE_TOOLS = ("record_term", "record_feedback", "record_lesson", "review_lessons", "remember_translation", "ban_term", "keep_english", "learn",
                "disable_rule", "commit_memory", "xls_read", "xls_write", "xls_review", "xls_apply_agreed", "obsidian_export", "obsidian_import", "obsidian_audit_note", "ingest_docs", "ingest_helpguide", "add_knowledge", "colorlab_pack")
 
 
