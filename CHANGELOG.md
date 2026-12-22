@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.9.0 — 2026-12-22
+- Kho kiến thức thêm sáu ghi chú đào tạo: Chụp pháo hoa, Chụp dải Ngân Hà, Đồng bộ tốc độ cao HSS, Vệ sinh cảm biến, Chọn ống kính chân dung, Thẻ nhớ quay 4K. Thông số máy lấy từ Sony Help Guide.
+
 ## 1.8.1 — 2026-12-22
 - `blog_audit` không còn cho 100 điểm khi bài có lỗi nặng. Bốn lỗi sau chặn mức Đạt:
   - câu đặt đối thủ trên Sony, nhận cả tên máy ("Canon R6 II … tốt hơn A7 IV"), không chỉ tên hãng;

@@ -1,4 +1,4 @@
-# Sony Alpha Việt: đào tạo và kiến thức nền (v1.8.1)
+# Sony Alpha Việt: đào tạo và kiến thức nền (v1.9.0)
 
 > Vai trò trainer và kiến thức nền để trả lời học viên và soạn giáo án.
 
@@ -177,6 +177,89 @@ Chủ thể chính vẫn đọc được · hai lớp có quan hệ ý nghĩa (n
 #### Liên quan
 [[Silhouette]] · [[RAW, JPEG và HEIF]] · [[8 bài thực hành]]
 
+### Chụp dải Ngân Hà
+
+**Chụp dải Ngân Hà cần trời thật tối, ống góc rộng mở khẩu lớn, ISO cao và phơi khoảng 10–25 giây. Phơi lâu hơn thì sao kéo thành vệt, vì Trái Đất quay.**
+
+#### Khi nào và ở đâu
+- Ở Việt Nam, vùng lõi sáng thấy khoảng **tháng 3 đến tháng 10**. Đầu mùa lõi mọc gần sáng, giữa mùa thấy từ tối.
+- Chọn đêm **không trăng** (gần trăng non), trời quang, xa đèn thành phố. Dùng ứng dụng bản đồ sao để xem hướng và giờ lõi mọc.
+
+#### Thông số bắt đầu
+
+| Mục | Full-frame (A7C II) | APS-C (ZV-E10, A6400) |
+|---|---|---|
+| Tiêu cự | 14–24 mm | 10–16 mm |
+| Khẩu độ | Lớn nhất của ống, tốt nhất F2.8 trở xuống | Lớn nhất của ống, tốt nhất F2.8 trở xuống |
+| Tốc độ | 15–25 giây | 10–20 giây |
+| ISO | 3200, chỉnh theo ảnh thử | 1600–3200, chỉnh theo ảnh thử |
+
+- **Quy tắc 500:** số giây tối đa ≈ 500 ÷ tiêu cự; máy APS-C nhân tiêu cự với 1,5 trước. Ống 20 mm trên full-frame: 500 ÷ 20 = 25 giây. Ống 16 mm trên APS-C: 500 ÷ 24 ≈ 20 giây.
+- Đây chỉ là mốc ước lượng. Máy nhiều điểm ảnh lộ vệt sớm hơn: phóng to ảnh thử, sao bị dài thì giảm thời gian.
+- Chụp **RAW**, cân bằng trắng khoảng 4.000K để dễ xem trước.
+
+#### Lấy nét sao trên máy Sony
+1. Gán **Tăng sáng Live View** (Bright Monitoring) vào một nút tùy chỉnh.
+2. Chuyển **MF**, rồi bấm nút đó. Màn hình sáng lên, đủ để thấy sao và bố cục. Chức năng này chỉ dùng được khi lấy nét thủ công.
+3. Bố cục xong, hướng vào một ngôi sao sáng, mở **Phóng to lấy nét**, xoay vòng nét đến khi sao nhỏ nhất.
+4. Lúc phóng to, máy xử lý khác nhau tùy đời. Máy tự phóng to khi xoay vòng nét cũng bị như vậy:
+   - A7C II, A7 IV: nút Tăng sáng Live View không có tác dụng khi đang phóng to, nên phải bật **trước**. Muốn bật hoặc tắt thì thoát phóng to.
+   - ZV-E10, A6400: mở phóng to là máy **tự tắt** Tăng sáng Live View. Lấy nét xong, thoát phóng to rồi bấm lại nút để bố cục.
+5. Không chạm vòng nét nữa. Chụp thử, phóng to ảnh để kiểm.
+
+#### Các bước chụp
+1. Đến trước khi trời tối để chọn tiền cảnh: cây, đá, lều, người đứng yên.
+2. Chân máy chắc, tắt SteadyShot, **Chụp hẹn giờ 2 giây**.
+3. Chụp thử, xem **Biểu đồ**; màn hình trong đêm luôn trông sáng hơn thực tế.
+4. **Giảm nhiễu phơi sáng dài**: bật thì đỡ nhiễu nhưng mỗi tấm chờ gấp đôi. Chụp nhiều tấm để ghép thì tắt.
+
+#### Câu hỏi học viên hay hỏi
+- *Mắt em không thấy dải Ngân Hà, máy có chụp được không?* Trời đủ tối thì được, vì máy gom sáng nhiều giây. Trong thành phố thì không, vì đèn làm nền trời quá sáng.
+- *Ống kit có chụp được không?* Được để tập. Ở 16 mm F3.5, đẩy ISO lên và chấp nhận nhiễu hơn.
+
+#### Tiêu chí đạt
+Sao là chấm tròn, không thành vệt · thấy dải sáng và vùng tối · tiền cảnh có hình rõ.
+
+#### Liên quan
+[[Phơi sáng dài]] · [[ISO]] · [[Tiêu cự]] · [[Lấy nét]] · [[RAW, JPEG và HEIF]]
+
+### Chụp pháo hoa
+
+**Chụp pháo hoa là đặt máy trên chân, để ISO thấp và mở màn trập vài giây cho tia sáng vẽ trọn đường bay. Pháo hoa rất sáng, nên giữ ISO 100 và chỉnh độ sáng của tia bằng khẩu độ.**
+
+#### Thông số chụp pháo hoa
+- Chế độ **M**, **ISO 100**.
+- Khẩu độ: bắt đầu ở **F11**. Sony gợi ý khoảng F10–F18; tia cháy trắng thì khép thêm, tia mờ thì mở ra.
+- Tốc độ: **BULB**, mở khi pháo vọt lên và đóng khi tia tắt. Không dùng BULB thì đặt khoảng **5 giây** rồi chỉnh theo ảnh thử.
+- Lấy nét **MF** ở vô cực. Ống không rõ điểm vô cực thì dùng vài quả đầu tiên để chỉnh nét, rồi giữ nguyên.
+- Cân bằng trắng **Đèn sợi đốt** cho màu trung gian thật hơn, hoặc AWB. Chụp RAW thì chỉnh lại sau được.
+
+#### Cài máy Sony trước khi bắn
+- **Tắt Giảm nhiễu phơi sáng dài**: bật thì sau mỗi tấm, máy xử lý thêm bằng thời gian vừa phơi và lỡ quả tiếp theo.
+- **Tắt SteadyShot** khi máy đã đặt trên chân.
+- A7C II: vào **Phơi sáng/màu › Phơi sáng › Cài đặt hẹn giờ BULB** để đặt sẵn thời gian phơi từ 2 giây, không phải giữ nút.
+- BULB chỉ có ở chế độ M. Trên A7C II, BULB không dùng được với **Màn trập điện tử**.
+- Dùng điều khiển từ xa để không chạm vào máy.
+
+#### Các bước chụp
+1. Đến sớm, tìm chỗ thoáng và đầu gió để khói bay ra xa. Chọn hậu cảnh có nhà, cầu hoặc mặt nước để thấy độ lớn của pháo.
+2. Khóa máy trên chân, chừa trời phía trên. Chụp thử thành phố trước khi bắn.
+3. Chụp nhiều ngay từ những phút đầu, khi khói còn ít.
+4. Xem lại 2–3 tấm đầu: tia còn màu là đúng, tia trắng bệch thì khép khẩu.
+
+#### Mẹo
+Muốn nhiều quả trong một khung: để BULB, che ống kính bằng bìa đen giữa hai quả và không chạm vào máy. Cuối buổi pháo bắn dồn, nên khép khẩu thêm khoảng 1 stop hoặc phơi ngắn lại.
+
+#### Câu hỏi học viên hay hỏi
+- *Sao pháo hoa của em chỉ toàn vệt trắng?* Thừa sáng ở tia pháo. Khép khẩu, kiểm lại ISO 100.
+- *Không có chân máy thì sao?* Tựa máy lên lan can hoặc túi mềm, phơi 1–2 giây, hẹn giờ 2 giây. Chụp cầm tay thì tăng ISO và chấp nhận tia ngắn.
+
+#### Tiêu chí đạt
+Tia pháo nét, còn màu · hậu cảnh đứng yên không rung · khung có điểm tựa cho thấy độ lớn.
+
+#### Liên quan
+[[Phơi sáng dài]] · [[Chế độ chụp P-A-S-M]] · [[Lấy nét]] · [[Cân bằng trắng và nhiệt độ màu]]
+
 ### Khung trong khung
 
 **Khung trong khung là dùng vật ở tiền cảnh (ô cửa, vòm cổng, cành cây, khe hẹp) bao quanh chủ thể để dẫn mắt người xem và tạo chiều sâu.**
@@ -344,6 +427,53 @@ Chủ thể nét nhờ flash · vệt sáng nằm phía sau theo chiều chuyể
 
 #### Liên quan
 [[Tốc độ màn trập]] · [[Cân bằng trắng và nhiệt độ màu]] · [[8 bài thực hành]]
+
+### Đồng bộ tốc độ cao HSS
+
+**HSS (High-speed Sync) là chế độ của đèn flash cho phép chụp ở tốc độ nhanh hơn tốc độ đồng bộ của máy. Nhờ vậy, giữa trời nắng vẫn mở khẩu lớn để xóa phông mà mặt người vẫn đủ sáng.**
+
+#### Vì sao có giới hạn tốc độ khi dùng flash
+- Màn trập gồm hai màn. Ở tốc độ chậm, có lúc cảm biến mở hoàn toàn và flash nổ một lần là phủ kín ảnh.
+- Nhanh hơn **tốc độ đồng bộ**, hai màn chỉ chừa một khe chạy qua. Flash nổ một lần thì chỉ sáng một dải, phần còn lại tối.
+- HSS cho đèn nháy liên tục rất nhanh trong lúc khe chạy qua, nên cả ảnh đều sáng. Đổi lại, **đèn yếu đi**.
+
+#### Tốc độ đồng bộ của vài máy
+
+| Máy | Tốc độ đồng bộ |
+|---|---|
+| A7 IV, A7 V | 1/250s (full-frame), 1/320s (khổ APS-C) |
+| A7C II | 1/160s (full-frame), 1/200s (khổ APS-C) |
+| ZV-E10, A6400 | 1/160s |
+| ZV-E10 II | 1/30s (máy chỉ có màn trập điện tử) |
+
+Số liệu là khi dùng flash Sony.
+
+- [[A9 III]] dùng màn trập toàn cục, nên flash tương thích đồng bộ được ở mọi tốc độ mà không cần HSS. Danh sách đèn tương thích xem trang hỗ trợ Sony.
+- **ZV-E10 II không dùng được HSS** (theo Help Guide). Chụp ngoài nắng với máy này, dùng kính lọc ND để giữ tốc độ 1/30s, đặt máy trên chân, hoặc dùng tấm hắt sáng thay flash.
+
+#### Bật HSS trên flash Sony
+- **HVL-F60RM, HVL-F46RM:** nhấn nút **Fn** trên đèn, chọn **HSS** trên màn hình Quick Navi, chọn **ON**.
+- Đèn hãng khác (Godox…): tìm biểu tượng HSS hoặc tia sét kèm chữ H, theo hướng dẫn của đèn.
+- Trên A7C II, để **Loại màn trập** là **Màn trập cơ**: màn trập điện tử không chụp được với flash.
+
+#### Chụp chân dung ngược nắng
+1. Chế độ **M**, ISO 100, khẩu F2.8.
+2. Chưa bật đèn: tăng tốc độ đến khi nền trời đẹp, thường 1/1000–1/2000s.
+3. Bật đèn, bật HSS, để TTL, chụp thử.
+4. Mặt tối thì tăng **Bù flash** hoặc đưa đèn lại gần. Đưa đèn lại gần có tác dụng mạnh nhất.
+
+Sony lưu ý: nhanh hơn 1/4000s, ảnh có thể có sọc sáng tối. Khi chỉnh đèn bằng tay, nên để công suất từ 1/2 trở lên.
+
+#### Khi nào không cần HSS
+- Trong nhà, buổi tối: tốc độ thường đã chậm hơn tốc độ đồng bộ.
+- Cần đèn mạnh giữa trưa: gắn kính lọc ND, giữ tốc độ đồng bộ, đèn không bị yếu đi.
+
+#### Câu hỏi học viên hay hỏi
+- *Sao ảnh flash của em bị đen một dải?* Tốc độ nhanh hơn tốc độ đồng bộ mà chưa bật HSS. Bật HSS hoặc hạ tốc độ.
+- *HSS có giúp bắt dính chuyển động không?* Bắt dính nhờ tốc độ màn trập nhanh, không nhờ một lần chớp như flash thường.
+
+#### Liên quan
+[[Tốc độ màn trập]] · [[Đồng bộ màn sau]] · [[Khẩu độ]] · [[Độ sâu trường ảnh và xóa phông]]
 
 ### Lấy nét
 
@@ -1000,6 +1130,49 @@ Xem [[Panning]], [[Phơi sáng dài]].
 #### Liên quan
 [[Picture Profile]] · [[Hệ menu Legacy và New-gen]] · [[Cài đặt nhanh trước buổi chụp]]
 
+### Vệ sinh cảm biến
+
+**Bụi trên cảm biến hiện thành đốm đen ở cùng một chỗ trên mọi tấm ảnh. Hãy chạy chức năng Làm sạch cảm biến của máy trước, còn bụi thì dùng bóng thổi, vẫn còn thì mang tới trung tâm bảo hành.**
+
+#### Kiểm tra có bụi hay không
+1. Chế độ A, khép khẩu **F16–F22**, ISO 100.
+2. Chụp tường trắng hoặc trời xanh, để ảnh hơi mất nét.
+3. Phóng to ảnh. Đốm mờ nằm **cùng vị trí ở nhiều tấm, đổi ống vẫn còn** là bụi cảm biến. Đổi ống mà hết thì bụi ở ống kính.
+
+Mở khẩu lớn thì đốm bụi mờ đi và khó thấy, nên phải kiểm ở khẩu nhỏ.
+
+#### Làm sạch trên máy Sony
+1. Sạc pin: A7C II cần còn từ **51%**; ZV-E10 cần đủ 3 vạch.
+2. Chạy chức năng, cảm biến rung nhẹ để rũ bụi:
+   - A7C II, A7 IV: **Cài đặt › Tùy chọn cài đặt › Chức năng chống bụi › Làm sạch cảm biến**.
+   - ZV-E10, A6400: **MENU › Cài đặt › Cleaning Mode**.
+3. Tháo ống kính:
+   - A7C II, A7 IV: tháo khi máy **đang bật**, không tắt máy trong lúc làm.
+   - ZV-E10, A6400: **tắt máy** theo hướng dẫn trên màn hình rồi mới tháo.
+4. Cầm máy hơi úp xuống, dùng **bóng thổi** thổi nhẹ quanh cảm biến.
+5. A7C II, A7 IV: tắt máy. Lắp ống kính lại, bật máy, chụp thử như trên.
+
+#### Những điều không làm
+- Không dùng **bình xịt khí nén**: có thể bắn giọt nước vào thân máy.
+- Không đưa đầu bóng thổi qua miệng ngàm, không thổi quá mạnh.
+- Không chạm tay hay dùng khăn lau cảm biến. Bụi vẫn còn thì mang tới trung tâm bảo hành Sony.
+- Không chạm và không thổi vào **màn trập đang đóng**.
+
+#### Giữ cảm biến sạch
+- Thay ống kính nhanh, úp máy xuống, tránh chỗ gió bụi. Lau sạch đuôi ống trước khi lắp.
+- A7C II: bật **Màn trập khi tắt nguồn** để màn trập che cảm biến khi thay ống. Nhớ đậy nắp ống kính khi cất máy, vì nắng hội tụ vào trong máy có thể gây cháy. Trời mưa, ẩm có giọt nước thì tắt mục này.
+- Trời nồm: cất máy trong tủ chống ẩm.
+
+#### Lau ống kính
+Thổi bụi trước. Vết bám thì thấm chút nước lau ống kính vào khăn mềm, lau xoắn từ tâm ra ngoài. Không xịt thẳng nước lên mặt kính, không dùng xăng thơm hay dung môi.
+
+#### Câu hỏi học viên hay hỏi
+- *Bao lâu nên vệ sinh một lần?* Không có mốc cố định. Kiểm khi thấy đốm trên ảnh, hoặc trước buổi chụp quan trọng.
+- *Đốm chỉ thấy ở kính ngắm, ảnh không có?* Bụi ở kính ngắm hoặc màn hình, không ảnh hưởng ảnh.
+
+#### Liên quan
+[[Cảm biến hình ảnh]] · [[Khẩu độ]] · [[Hệ menu Legacy và New-gen]]
+
 ### Đặt tên và lọc ảnh
 
 **Sau buổi chụp, đặt tên thư mục theo một quy ước cố định rồi lọc ảnh ngay giúp tìm lại nhanh và không bao giờ mất ảnh đẹp giữa hàng nghìn tấm.**
@@ -1044,6 +1217,43 @@ Ví dụ: `20260430 - Dalat - Day 1 - Card 1 - HoTuyenLam - Wedding - HungYen`
 
 #### Liên quan
 [[Cảm biến hình ảnh]] · [[Lấy nét]] · [[Hệ menu Legacy và New-gen]] · [[Độ phân giải và tốc độ khung hình video]]
+
+### Chọn ống kính chân dung
+
+**Ống chân dung hợp nhất có góc nhìn khoảng 85 mm trên full-frame và khẩu độ F1.8 trở xuống. Trên máy APS-C như ZV-E10 hay A6400, ống 50–56 mm cho góc nhìn tương đương.**
+
+#### Vì sao thường chọn 85 mm
+- Đứng cách mẫu khoảng 2–3 m để lấy nửa người, khoảng cách này giữ tỷ lệ khuôn mặt tự nhiên. Đứng quá gần với ống rộng, mũi và trán trông to ra.
+- Tiêu cự dài cùng khẩu lớn làm hậu cảnh mờ hơn, tách người khỏi nền.
+
+#### Chọn theo máy và cách chụp
+
+| Bạn chụp | Máy APS-C | Máy full-frame |
+|---|---|---|
+| Nửa người, cận mặt | [[E 50mm F1.8 OSS]], Sigma 56mm F1.4 DC DN | [[FE 85mm F1.8]], [[FE 85mm F1.4 GM II]] |
+| Cả người, có bối cảnh, trong nhà chật | [[E 35mm F1.8 OSS]] | [[FE 50mm F1.8]], [[FE 35mm F1.8]] |
+| Ngoài trời rộng, xóa phông mạnh | [[FE 85mm F1.8]] (góc nhìn như 127 mm) | [[FE 135mm F1.8 GM]] |
+| Cưới, sự kiện, không kịp đổi ống | Ống zoom khẩu F2.8 | [[FE 24-70mm F2.8 GM II]], [[FE 70-200mm F2.8 GM OSS II]] |
+
+- Ống FE gắn được lên máy APS-C, sau này lên full-frame vẫn dùng tiếp. Xem [[Cảm biến hình ảnh]].
+- Kiểm giá và hàng có sẵn trước khi tư vấn; note này không ghi giá.
+
+#### Hỏi học viên trước khi khuyên mua
+1. Đang dùng máy nào, APS-C hay full-frame?
+2. Chụp trong nhà hay ngoài trời? Phòng nhỏ thì 85 mm trên APS-C sẽ quá chật.
+3. Đã có ống nào? Cho học viên đặt ống kit ở 50 mm một buổi để xem có hợp góc nhìn này không.
+
+#### Chụp với ống chân dung
+- Chế độ **A**, khẩu **F1.8–F2.8**, bật **AF khuôn mặt/mắt**, tốc độ từ 1/125s.
+- Chụp hai người trở lên thì khép F4–F5.6 để mọi khuôn mặt đều nét.
+- Đưa mẫu ra xa hậu cảnh: xóa phông mạnh hơn mà không cần ống đắt hơn.
+
+#### Câu hỏi học viên hay hỏi
+- *F1.4 và F1.8 khác nhiều không?* F1.4 thu sáng hơn khoảng 2/3 stop và xóa phông mạnh hơn một chút, nhưng thường to, nặng và đắt hơn. Mới học thì F1.8 là đủ.
+- *Ống kit có chụp chân dung được không?* Được. Zoom hết tầm, mở khẩu lớn nhất, đưa mẫu ra xa nền.
+
+#### Liên quan
+[[Tiêu cự]] · [[Khẩu độ]] · [[Độ sâu trường ảnh và xóa phông]] · [[Ống kính zoom và ống kính fix]] · [[Dòng ống kính G và G Master]]
 
 ### Chống rung IBIS
 
@@ -1210,6 +1420,54 @@ Một số ống tele có công tắc MODE:
 
 #### Liên quan
 [[Ống kính zoom và ống kính fix]] · [[Tiêu cự]] · [[Độ phân giải và tốc độ khung hình video]]
+
+### Thẻ nhớ quay 4K
+
+**Để quay 4K, chọn thẻ SDXC loại U3/V30 là đủ cho phần lớn thiết lập. Chỉ khi quay 4K All-Intra (XAVC S-I) mới cần V90, còn quay chậm 4K (S&Q) cần V60. Con số quyết định là tốc độ ghi liên tục, không phải tốc độ đọc in to trên thẻ.**
+
+#### Đọc ký hiệu trên thẻ
+
+| Ký hiệu | Ghi liên tục tối thiểu |
+|---|---|
+| Class 10, U1, V10 | 10 MB/s |
+| U3, V30 | 30 MB/s |
+| V60 | 60 MB/s |
+| V90 | 90 MB/s |
+
+- Máy ghi tốc độ video bằng **Mbps**, thẻ ghi bằng **MB/s**. Chia 8 để đổi: 200 Mbps = 25 MB/s, nên V30 đủ; 600 Mbps = 75 MB/s, nên cần V90.
+- "Tới 200 MB/s" in to trên thẻ thường là tốc độ đọc, giúp chép ảnh nhanh, không cho biết thẻ quay được gì.
+
+#### Máy nào cần thẻ nào
+
+| Máy | Quay gì | Thẻ tối thiểu |
+|---|---|---|
+| [[ZV-E10]], [[A6400]] | 4K 60 Mbps | Class 10 / U1 |
+| [[ZV-E10]], [[A6400]] | 4K 100 Mbps | U3 |
+| [[A7C II]], [[A7 IV]] | XAVC HS 4K, XAVC S 4K | U3 (V30) |
+| [[A7C II]] | Như trên, có ghi kèm proxy | V60 |
+| [[A7C II]], [[A7 IV]] | Quay chậm 4K (S&Q), XAVC HS/S | V60 |
+| [[A7C II]], [[A7 IV]] | XAVC S-I 4K | V90 |
+
+- **A7 IV** nhận thêm thẻ **CFexpress Type A**; quay XAVC S-I cần loại VPG200 trở lên. Có thiết lập quay chậm XAVC S-I bắt buộc dùng CFexpress. CFexpress **Type B không lắp được**.
+- **A7C II** chỉ dùng thẻ SD, hỗ trợ UHS-II.
+- Máy khác: tra mục "Memory cards that can be used" trong Help Guide của đúng model.
+
+#### Mua loại nào
+- Quay vlog, sự kiện bằng XAVC S 4K: **SDXC V30, 128 GB**.
+- Hay quay chậm hoặc ghi proxy: **V60**.
+- Quay All-Intra để hậu kỳ nặng: **V90**, tính trước dung lượng vì 600 Mbps tốn khoảng 4,5 GB mỗi phút.
+- Hai thẻ vừa an toàn hơn một thẻ rất lớn: hỏng một thẻ không mất cả buổi.
+
+#### Giữ thẻ an toàn
+- Định dạng thẻ **trong máy** trước buổi quay, sau khi đã chép dữ liệu ra hai nơi.
+- Mua ở nơi bán chính hãng. Thẻ giả ghi sai tốc độ và dung lượng.
+
+#### Câu hỏi học viên hay hỏi
+- *Máy báo không quay được với thẻ này?* Thẻ chậm hơn mức thiết lập cần. Đổi thẻ, hoặc hạ tốc độ bit trong **Cài đặt ghi hình**.
+- *Thẻ V90 có làm ảnh đẹp hơn không?* Không. Thẻ nhanh chỉ giúp ghi kịp video nặng và xả ảnh chụp liên tục nhanh hơn nếu máy hỗ trợ.
+
+#### Liên quan
+[[Độ phân giải và tốc độ khung hình video]] · [[RAW, JPEG và HEIF]] · [[Picture Profile]]
 
 ### Tiêu cự
 
