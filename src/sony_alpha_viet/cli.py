@@ -86,6 +86,16 @@ def evals(args):
     return _call("alphaskill eval", ev.main, args)
 
 
+def tidy(args):
+    from . import tidy as t
+    return _call("alphaskill tidy", t.main, args)
+
+
+def share(args):
+    from . import tidy as t
+    return _call("alphaskill share", t.share_main, args)
+
+
 def build(args):
     return _script("build", "build_portable.py", args)
 
@@ -153,6 +163,8 @@ COMMANDS = {
     "score": (score, "[SỐ_NGÀY]", "ba số đo từ nhật ký thật: lỗi đã sửa bị lặp lại, bản dịch đạt ngay lần đầu, câu hỏi kho chưa trả lời được"),
     "eval": (evals, "[--list] [--public] [--model M] [--runs N] [--budget USD]",
              "so kết quả có và không có skill trên chính những lỗi đã sửa (gọi Claude, tính vào hạn mức)"),
+    "tidy": (tidy, "[--apply] [--days N] [--report FILE]", "gộp bài học trùng, bỏ bài cũ; mặc định chỉ xem trước"),
+    "share": (share, "FILE [--import]", "ghi bài học của bạn ra file để tự gửi; --import nhận file người khác vào hàng chờ duyệt"),
     "build": (build, "[--check]", "sinh lại llms-*.txt và portable/ từ skill + data-sample (cần bản clone)"),
     "export": (export, "[SRC] [OUT]", "lọc dữ liệu riêng thành data-sample/ công khai (cần bản clone)"),
     "publish": (publish, "[--no-push]", "Obsidian → dữ liệu riêng → data-sample/ → api.alphacolorlab.com (cần bản clone)"),
