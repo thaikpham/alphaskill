@@ -15,20 +15,25 @@ const READY_MS = 60 * 1000; // a cold start (Python imports) must finish within 
 
 export class ApiContainer extends DurableObject<Env> {
   private starting: Promise<void> | null = null;
+  private readyImage: string | null = null; // image this object last saw answering
 
   private ensureRunning(): Promise<void> {
     const c = this.ctx.container!;
-    if (c.running && !this.starting) return Promise.resolve();
+    const image = c.images.base;
+    if (c.running && !this.starting && this.readyImage === image) return Promise.resolve();
     this.starting ??= (async () => {
+      // A deploy leaves the running container alone, and steady traffic would keep the old one alive for good.
+      if (c.running && (await this.ctx.storage.get("image")) !== image) await c.destroy();
       if (!c.running) {
         c.start({
-          image: c.images.base,
+          image,
           instance: "basic",
           enableInternet: false, // public mode never fetches URLs (SONY_VN_NO_NET)
           // the container sees Host "container"; let the MCP DNS-rebinding check accept it
           env: { SONY_VN_HOSTS: "container,container:*" },
         });
         c.monitor().catch((e) => console.error("container exited", e));
+        await this.ctx.storage.put("image", image); // after start(): if that throws, the next request tries again
       }
       await c.setInactivityTimeout(IDLE_MS);
       const deadline = Date.now() + READY_MS;
@@ -36,7 +41,10 @@ export class ApiContainer extends DurableObject<Env> {
         try {
           const r = await c.getTcpPort(PORT).fetch("http://container/");
           await r.body?.cancel();
-          if (r.status < 500) return;
+          if (r.status < 500) {
+            this.readyImage = image;
+            return;
+          }
         } catch {
           // not listening yet
         }
