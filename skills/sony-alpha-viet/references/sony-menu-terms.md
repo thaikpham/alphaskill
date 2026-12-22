@@ -65,6 +65,7 @@ Nguyên tắc: ghi nhận mọi thứ, nhưng chỉ tự áp dụng khi đã qua
 - Người dùng rút gọn bản dịch tràn khung → `record_feedback` (engine học quy tắc rút gọn chỉ áp khi tràn).
 - **`learn()` tự bật quy tắc** khi cùng một cách sửa gặp ở ít nhất 2 chuỗi tiếng Anh khác nhau và chạy thử không làm đổi thuật ngữ hay bản đã duyệt nào. Quy tắc chỉ áp cho cụm tiếng Anh chung của các chuỗi đó (`en_scope`); không có cụm chung thì là quy tắc văn phong, áp mọi nơi. Còn lại nằm ở `pending` kèm lý do, phạm vi, ví dụ chuỗi bị đổi: trình người dùng, rồi `learn(approve=[id])` hoặc `learn(reject=[id])` theo quyết định của họ. Mục trái thuật ngữ khóa (`approvable=False`) không duyệt được; muốn đổi thì `record_term`.
 - Cuối phiên: `mcp__sony-alpha-viet__learn()` → `mcp__sony-alpha-viet__review_memory()` (xem `learned_rules_contradict_approved`; quy tắc sai → `disable_rule`) → `mcp__sony-alpha-viet__commit_memory("…")`. Báo ngắn những gì đã học.
+- `commit_memory` lưu và đẩy lên repo dữ liệu riêng (nếu có remote). Đọc `sync` trong kết quả: `ok=False` → báo người dùng là chưa đẩy được và lý do; có `conflicts` → đưa từng mục cho người dùng (đã giữ gì, bỏ gì), sai thì `record_term` hoặc `record_feedback` lại. Phiên cloud có thể đóng bất cứ lúc nào: gọi ngay sau mỗi nhóm mục người dùng chốt, đừng đợi cuối phiên.
 - Không ghi nhớ khi người dùng chưa đồng ý; không ghi đè thuật ngữ khóa khi chưa được xác nhận.
 
 ## Khi chưa chắc

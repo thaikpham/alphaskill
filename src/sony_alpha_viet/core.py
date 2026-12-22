@@ -1,6 +1,7 @@
 """Rules engine, audit, OSD width estimate and translation-memory search for Sony Vietnamese OSD menus."""
 from __future__ import annotations
 
+import copy
 import difflib
 import json
 import os
@@ -8,7 +9,8 @@ import re
 import unicodedata
 from collections import defaultdict
 
-from .paths import DATA
+from . import merge
+from .paths import DATA, base_for
 
 TOKEN_RE = re.compile(r"<c[0-9A-Fa-f]+>|\$\{[^}]*\}")
 ICON_PREFIX_RE = re.compile(r"^((?:<c[0-9A-Fa-f]+>\s*)*)(.*)$", re.S)
@@ -29,8 +31,8 @@ def nfc(s: str | None) -> str:
     return unicodedata.normalize("NFC", s or "")
 
 
-def _load(name, default):
-    p = DATA / name
+def _load(name, default, root=None):
+    p = (root or DATA) / name
     if not p.exists():
         return default
     if name.endswith(".jsonl"):
@@ -41,10 +43,7 @@ def _load(name, default):
 def _save(name, obj):
     p = DATA / name
     tmp = p.with_suffix(p.suffix + ".tmp")
-    if name.endswith(".jsonl"):
-        tmp.write_text("".join(json.dumps(o, ensure_ascii=False) + "\n" for o in obj), encoding="utf-8")
-    else:
-        tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.write_text(merge.dumps(name, obj), encoding="utf-8")
     tmp.replace(p)
 
 
@@ -86,12 +85,19 @@ class Store:
         self._stamp = _stamp()
 
     def reload(self):
-        self.glossary = _load("glossary.json", [])
-        self.rules = _load("rules.json", {"substitutions": [], "exact": {}, "banned": []})
-        self.exceptions = _load("exceptions.json", {})
+        base = base_for(DATA)  # plugin data under the user's own layer; None when DATA is a complete data set
+        self._base = {n: _load(n, d, base) for n, d in (("glossary.json", []), ("rules.json", {}), ("exceptions.json", {}),
+                                                        ("keep_english.json", []))} if base else {}
+        # overlay() shares item dicts with the plugin part and decisions edit items in place, so it gets its own copy
+        both = lambda name, own: merge.overlay(name, copy.deepcopy(self._base[name]), own) if base else own
+        self.glossary = both("glossary.json", _load("glossary.json", []))
+        self.rules = both("rules.json", _load("rules.json", {}))
+        for k, empty in (("substitutions", []), ("exact", {}), ("banned", [])):
+            self.rules.setdefault(k, empty)
+        self.exceptions = both("exceptions.json", _load("exceptions.json", {}))
         self.tm = _load("tm.jsonl", [])
         self.feedback = _load("feedback.jsonl", [])
-        self.keep = _load("keep_english.json", [])
+        self.keep = both("keep_english.json", _load("keep_english.json", []))
         self.allow = set()
         for k, v in self.exceptions.items():
             if isinstance(v, list):
@@ -130,18 +136,21 @@ class Store:
                 pass
 
     # ---------- persistence helpers ----------
+    def _save_own(self, name, obj):
+        _save(name, merge.own_part(name, self._base[name], obj) if self._base else obj)
+
     def save_glossary(self):
         self.glossary.sort(key=lambda g: g["en"].lower())
-        _save("glossary.json", self.glossary)
+        self._save_own("glossary.json", self.glossary)
 
     def save_rules(self):
-        _save("rules.json", self.rules)
+        self._save_own("rules.json", self.rules)
 
     def save_tm(self):
         _save("tm.jsonl", self.tm)
 
     def save_keep_english(self):
-        _save("keep_english.json", self.keep)
+        self._save_own("keep_english.json", self.keep)
 
 
 def _key(en: str) -> str:

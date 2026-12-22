@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 — 2026-12-22
+- Giữ bộ nhớ và cập nhật tới máy đã cài (giai đoạn 2):
+  - Thư mục dữ liệu tự tạo chỉ còn phần người dùng đã học; dữ liệu gốc đọc từ plugin nên cập nhật plugin là có ngay. Bản chép cũ tự tách ở lần chạy đầu, có bản sao lưu bên cạnh. Bộ đầy đủ (alphaskill-data) không đổi.
+  - Module `sync.py`, `merge.py`: kéo khi server khởi động, đẩy khi `commit_memory` và khi phiên kết thúc (hook `SessionEnd`), gộp theo từng mục khi hai máy cùng sửa. Tắt bằng `SONY_VN_SYNC=0`.
+  - **Đổi hành vi:** `commit_memory` tự đẩy lên remote của repo dữ liệu riêng (`push=False` để chỉ commit); chạy được trên máy chưa cấu hình tên git. `data_info` thêm `sync`, `own_layer`.
+  - ID mới của quy tắc tự học và bộ nhớ dịch không còn theo số thứ tự, để hai máy không cấp trùng.
+  - `scripts/version.py`: CI chặn khi đổi file đi kèm plugin mà không tăng phiên bản hoặc các manifest lệch số; `publish.sh` tự tăng.
 - `core.rebreak`: thử **xuống dòng lại** (cùng chữ) trước khi rút gọn. Line Feed Off giữ ngắt câu sẵn có nếu được, dòng "Khe 1/2" đứng riêng, tránh dòng một chữ; Line Feed On bỏ ngắt dòng thủ công. `suggest_short` đưa phương án này lên đầu; `xls_apply_agreed` dùng nó trước khi coi AGREED là tràn khung (thống kê `rebroken`, AV ghi "Line breaks re-arranged to fit the frame"). Lượt rà 247 dòng cần kiểm SonyTool ngày 26/11/2026: 89 dòng chỉ cần xuống dòng lại. `sony-menu-terms.md` thêm quy trình rút gọn danh sách SonyTool và các quyết định khung hẹp ngày 26/11.
 - Vòng tự học an toàn (giai đoạn 1), module `learning.py`:
   - Quy tắc cần ≥ 2 chuỗi tiếng Anh khác nhau, chỉ áp cho cụm tiếng Anh chung (`en_scope`, `en_requires`), và được chạy thử trên glossary cùng bản dịch đã duyệt trước khi bật. Không qua thì nằm ở `learn().pending`; người dùng quyết bằng `learn(approve=…)` / `learn(reject=…)`. Trái thuật ngữ khóa thì không duyệt được.

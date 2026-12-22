@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import datetime as _dt
 import difflib
+import hashlib
 import re
-import subprocess
+import uuid
 
-from . import learning
+from . import learning, sync
 from .core import (DATA, DRAFT, ICON_PREFIX_RE, TOKEN_RE, Store, _append, _key, effective_layout, fit, is_approved, is_draft, nfc,
                    rule_in_scope, substitute)
 
@@ -95,7 +96,7 @@ def remember_translation(store: Store, en: str, vi: str, project: str = "", layo
             replaced += changed
             promoted += upgrade
     if not exact and not tm_id:
-        rec = {"id": f"u{len(store.tm)}", "en": en, "vi": vi, "project": project, "status": status, "added": _now()}
+        rec = {"id": f"u{uuid.uuid4().hex[:10]}", "en": en, "vi": vi, "project": project, "status": status, "added": _now()}
         rec.update(layout or {})
         store.tm.append(rec)
     store.save_tm(); store._index()
@@ -338,10 +339,12 @@ def _disable_contradicted(store: Store, en: str, right: str, layout: dict | None
 def _activate(store: Store, c: dict, by_user: bool = False) -> dict:
     """Append a checked candidate to the rules (caller saves)."""
     subs = store.rules["substitutions"]
-    taken, n = {s["id"] for s in subs}, len(subs)
-    while f"L{n:03d}" in taken:
+    # the id comes from the content: two machines that learn the same rule get one rule after a sync, different rules never collide
+    rid = "L" + hashlib.sha1(f"{c['sig']}|{c['rule'].get('en_requires', '')}".encode()).hexdigest()[:8]
+    taken, n = {s["id"] for s in subs}, 1
+    while (uid := rid if n == 1 else f"{rid}-{n}") in taken:
         n += 1
-    rule = {"id": f"L{n:03d}", **c["rule"], "hits": 0, "added": _now(), **({"approved_by_user": True} if by_user else {})}
+    rule = {"id": uid, **c["rule"], "hits": 0, "added": _now(), **({"approved_by_user": True} if by_user else {})}
     subs.append(rule)
     _log(f"{'Người dùng duyệt' if by_user else 'Tự học'} quy tắc {rule['id']} `{c['sig']}` (phạm vi: {c['scope']}; {c['strings']} chuỗi)"
          + (f" - {rule['note']}" if rule.get("note") else ""))
@@ -429,11 +432,11 @@ def disable_rule(store: Store, rule_id: str, why: str = "") -> dict:
     return {"error": f"không có quy tắc {rule_id}"}
 
 
-def commit_memory(message: str = "Cập nhật bộ nhớ dịch") -> dict:
-    """git-commit the data dir (its own repo, or the enclosing one) so every learned change is reversible."""
+def commit_memory(message: str = "Cập nhật bộ nhớ dịch", push: bool = True) -> dict:
+    """git-commit the data dir (its own repo, or the enclosing one) so every learned change is reversible, then push it when the data dir
+    is its own repo with a remote."""
     try:
-        subprocess.run(["git", "-C", str(DATA), "add", "-A", "."], check=True, capture_output=True, timeout=30)
-        r = subprocess.run(["git", "-C", str(DATA), "commit", "-m", message, "--", "."], capture_output=True, text=True, timeout=30)
-        return {"ok": r.returncode == 0, "output": (r.stdout or r.stderr).strip()[-500:]}
-    except Exception as e:  # git missing or not a repo
+        r = sync.commit(DATA, message)
+    except sync.GitError as e:  # git missing or not a repo
         return {"ok": False, "output": str(e)}
+    return {"ok": True, "output": r.get("output", "không có gì mới để commit"), **({"sync": sync.push(DATA)} if push else {})}
