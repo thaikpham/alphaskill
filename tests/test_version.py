@@ -19,7 +19,7 @@ def v(tmp_path, monkeypatch):
         (tmp_path / n).parent.mkdir(exist_ok=True)
         shutil.copy(ROOT / n, tmp_path / n)
     (tmp_path / "scripts").mkdir()
-    (tmp_path / "scripts/build_portable.py").write_text("")
+    (tmp_path / "scripts/build_portable.py").write_text("", encoding="utf-8")
     monkeypatch.setattr(m, "ROOT", tmp_path)
     git(tmp_path, "init", "-q")
     save(tmp_path)
@@ -42,11 +42,11 @@ def test_repo_versions_agree():
 
 def test_shipped_change_needs_a_bump(v):
     base = git(v.ROOT, "rev-parse", "HEAD")
-    (v.ROOT / "docs.md").write_text("x")
+    (v.ROOT / "docs.md").write_text("x", encoding="utf-8")
     save(v.ROOT)
     assert v.check(base) == []
     (v.ROOT / "src").mkdir()
-    (v.ROOT / "src/a.py").write_text("x")
+    (v.ROOT / "src/a.py").write_text("x", encoding="utf-8")
     save(v.ROOT)
     assert "version.py bump" in v.check(base)[0]
     v.bump()

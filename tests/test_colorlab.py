@@ -56,7 +56,7 @@ def _fake_site(tmp_path, packs="{}"):
     d = tmp_path / "src/lib/lab/packs"
     d.mkdir(parents=True)
     (d / "index.ts").write_text("import type { Article } from '../types'\n\n"
-                                f"export const PACKS: Readonly<Record<string, readonly Article[]>> = {packs}\n")
+                                f"export const PACKS: Readonly<Record<string, readonly Article[]>> = {packs}\n", encoding="utf-8")
     return d
 
 

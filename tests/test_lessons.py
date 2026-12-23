@@ -319,7 +319,7 @@ def test_session_end_leaves_a_gemini_extension_untouched(tmp_path):
     (ext / "hooks").mkdir(parents=True)
     for f in ("hooks/session_end.py", "gemini-extension.json"):
         (ext / f).write_bytes((ROOT / f).read_bytes())
-    (tmp_path / "uv").write_text(f'#!/bin/sh\necho "$UV_PROJECT_ENVIRONMENT|$PYTHONDONTWRITEBYTECODE|$*" > {log}.tmp; mv {log}.tmp {log}\n')
+    (tmp_path / "uv").write_text(f'#!/bin/sh\necho "$UV_PROJECT_ENVIRONMENT|$PYTHONDONTWRITEBYTECODE|$*" > {log}.tmp; mv {log}.tmp {log}\n', encoding="utf-8")
     (tmp_path / "uv").chmod(0o755)
 
     def end():
@@ -330,6 +330,6 @@ def test_session_end_leaves_a_gemini_extension_untouched(tmp_path):
                 return log.read_text(encoding="utf-8").strip().split("|")
             time.sleep(0.05)
     assert end()[:2] == ["", ""]  # any other host: uv's own default
-    (ext / ".gemini-extension-install.json").write_text("{}")
+    (ext / ".gemini-extension-install.json").write_text("{}", encoding="utf-8")
     venv, no_cache, args = end()
     assert Path(venv).resolve() == (tmp_path / ".gemini/sony-alpha-viet/venv").resolve() and no_cache == "1" and args.endswith("sony_alpha_viet.sync end")

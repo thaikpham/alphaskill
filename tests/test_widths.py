@@ -41,7 +41,7 @@ def test_a_font_of_your_own(tmp_path, monkeypatch):
     assert widths.ems("AB") == 1.5 and widths.ems("Z") == 0.25
     monkeypatch.setenv("SONY_VN_FONT", str(tmp_path / "missing.ttf"))
     assert widths.ems("AV") == pytest.approx(1.259, abs=0.004)
-    (tmp_path / "x.ttf").write_text("not a font")
+    (tmp_path / "x.ttf").write_text("not a font", encoding="utf-8")
     monkeypatch.setenv("SONY_VN_FONT", str(tmp_path / "x.ttf"))
     with pytest.raises(ValueError, match="SONY_VN_FONT"):
         widths.ems("AB")

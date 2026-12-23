@@ -105,7 +105,7 @@ def test_unknown_input_is_answered_with_an_empty_object(tmp_path, ev):
 @pytest.fixture
 def data(tmp_path):
     git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=tmp_path, check=True, capture_output=True)
-    git("init", "-q", "--bare", "-b", "main", "far.git"), git("clone", "-q", "far.git", "data"), (tmp_path / "data/rules.md").write_text("x\n")
+    git("init", "-q", "--bare", "-b", "main", "far.git"), git("clone", "-q", "far.git", "data"), (tmp_path / "data/rules.md").write_text("x\n", encoding="utf-8")
     git("-C", "data", "add", "-A"), git("-C", "data", "commit", "-qm", "x"), git("-C", "data", "push", "-qu", "origin", "HEAD:main")
     return tmp_path / "data"
 
@@ -139,7 +139,7 @@ def test_tools_do_not_wait_for_a_network_that_is_down(data):
 
     from sony_alpha_viet import sync
     subprocess.run(["git", "remote", "set-url", "origin", str(data.parent / "gone.git")], cwd=data, check=True)
-    (data / "rules.md").write_text("y\n")
+    (data / "rules.md").write_text("y\n", encoding="utf-8")
     held = []
 
     class Lock:

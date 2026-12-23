@@ -74,7 +74,7 @@ def test_both_sides_are_graded_and_one_row_is_kept(ai, cli, ev, learned):  # noq
 def test_the_run_without_gets_nothing_of_ours(ai, cli, ev, learned, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "signed-in"))
     (tmp_path / "signed-in").mkdir()
-    (tmp_path / "signed-in/auth.json").write_text("{}")
+    (tmp_path / "signed-in/auth.json").write_text("{}", encoding="utf-8")
     calls = cli()
     ev.run_other(learned.store, ai, "", 1, 24, 0, 1, 100, case="menu-*")
     a, b = [c for c in calls() if "--version" not in c["args"]]
