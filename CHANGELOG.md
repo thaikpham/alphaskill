@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0 — 2026-12-23
+- `check_translation` bắt thêm bản dịch đọc xuôi nhưng sai nghĩa: sai số ("2.0 sec" → "20 giây"), mất hoặc thừa phủ định, nghĩa trái ngược ("Enable" → "Tắt"), không có dấu tiếng Việt, còn nguyên tiếng Anh. Nhãn trùng một thuật ngữ mà dịch khác thì có cảnh báo kèm bản dịch trong bảng.
+  - Đo trên 19.500 chuỗi giao diện do người dịch: 0,2–0,5% bị báo lỗi, phần lớn là danh sách từ khóa tìm kiếm và câu số ít thay "1" bằng biến; số còn lại đa phần là bản dịch sai thật. Bản dịch bạn đã duyệt không bị hỏi lại.
+  - Máy chỉ bắt được lỗi rõ. `ok` không thay cho việc đọc lại câu gốc.
+- Kho kiến thức báo rõ khi không có câu trả lời: "chụp trăng" không còn khớp với "cân bằng trắng", "A7 V" không còn khớp với "A7". Trên 50 câu hỏi để riêng: nhận ra 20/25 câu kho chưa trả lời được (trước là 9), không báo nhầm câu nào đã có. API công khai cũng báo.
+
 ## 1.13.0 — 2026-12-23
 - Không mất bản dịch khi mở nhiều phiên: mỗi lần ghi đều khóa thư mục dữ liệu và đọc lại phần phiên khác vừa ghi. Khóa đồng bộ nay chạy cả trên Windows.
 - File dữ liệu hỏng không còn làm máy chủ không khởi động được: giữ bản hỏng ở `<tên file>.broken-<giờ>`, bỏ đúng những dòng hỏng, lấy lại file JSON từ lần commit tốt gần nhất, và báo ngay đầu phiên.

@@ -1,0 +1,153 @@
+# kind	English	Vietnamese. Written for this test, in the style of a camera menu. good: must pass. warn: must be reported, may stay ok. Anything else: must not be ok.
+good	Off	Tắt
+good	Silent Mode	Chế độ yên lặng
+good	Do not remove the memory card.	Không tháo thẻ nhớ.
+good	Never turn the power off during the update.	Tuyệt đối không tắt nguồn khi đang cập nhật.
+good	Cannot connect to the network.	Không thể kết nối mạng.
+good	No memory card	Chưa lắp thẻ nhớ
+good	No images.	Không có ảnh.
+good	Unable to print.	Không in được.
+good	Battery exhausted.	Hết pin.
+good	Battery level is low.	Pin sắp hết.
+good	Memory card is full.	Thẻ nhớ đã đầy.
+good	The memory card is almost full.	Thẻ nhớ sắp hết chỗ trống.
+good	Turn the power off and on again.	Tắt nguồn rồi bật lại.
+good	Power On/Off	Bật/Tắt nguồn
+good	2-sec. timer	Hẹn giờ 2 giây
+good	Self-timer: 10 sec	Hẹn giờ chụp: 10 giây
+good	Max. 1000 images	Tối đa 1.000 ảnh
+good	Exposure 0.3 EV step	Bước phơi sáng 0.3 EV
+good	Shoot 5 images	Chụp năm ảnh
+good	Two images were recorded.	Đã ghi 2 ảnh.
+good	Copy to Slot 2	Sao chép sang khe 2
+good	1st Curtain Shutter	Màn trập màn thứ nhất
+good	4K 60p recording	Quay 4K 60p
+good	Increase the brightness	Tăng độ sáng
+good	Reduce noise	Khử nhiễu
+good	Lock the exposure	Khóa phơi sáng
+good	Unlock	Mở khóa
+good	Delete all	Xóa tất cả
+good	Remove Location Info	Bỏ thông tin vị trí
+good	Keep this setting?	Giữ cài đặt này?
+good	Disconnect the cable.	Rút cáp ra.
+good	Upload to server	Tải lên máy chủ
+good	Previous image	Ảnh trước
+good	Next page	Trang sau
+good	Rear Dial	Đĩa xoay phía sau
+good	Front Dial	Đĩa xoay phía trước
+good	Left Eye	Mắt trái
+good	Move the frame to the right.	Di chuyển khung sang phải.
+good	White Balance	Cân bằng trắng
+good	Black & White	Đen trắng
+good	Highest quality	Chất lượng cao nhất
+good	Slow Sync.	Đồng bộ chậm
+good	Fast Hybrid AF	Lấy nét tự động lai nhanh
+good	Manual Exposure	Phơi sáng thủ công
+good	Auto Focus	Lấy nét tự động
+good	Horizontal line	Đường ngang
+good	Wireless Flash	Đèn flash không dây
+good	Color Space	Không gian màu
+good	Airplane Mode	Chế độ máy bay
+good	Format failed.	Định dạng không thành công.
+good	Failed to connect.	Kết nối thất bại.
+good	Recording is not possible with this card.	Thẻ này không ghi được.
+good	Is it OK to delete this image?	Xóa ảnh này?
+good	Save the settings?	Có lưu cài đặt không?
+good	Invalid password	Mật khẩu không đúng
+good	Animal Eye AF	Lấy nét tự động vào mắt động vật
+good	Face Priority	Ưu tiên khuôn mặt
+good	Internal storage	Bộ nhớ trong
+good	External microphone	Micro ngoài
+good	Rotate	Xoay
+good	Shoot movies	Quay phim
+good	Hide the grid	Ẩn lưới
+good	Not displayed	Không hiển thị
+good	Not set	Chưa đặt
+good	Open the memory card cover.	Mở nắp khe thẻ nhớ.
+good	Close the cover before recording.	Đóng nắp trước khi quay.
+good	Start recording	Bắt đầu quay
+good	Stop recording	Dừng quay
+good	Aperture: open up by 1 stop	Khẩu độ: mở thêm 1 bước
+good	The lens is not attached properly.	Ống kính gắn chưa đúng cách.
+good	Warm-up time	Thời gian khởi động
+good	Night Scene	Cảnh đêm
+good	Hand-held Twilight	Chạng vạng cầm tay
+number	Self-timer: 10 sec	Hẹn giờ chụp: 2 giây
+number	2.0 sec	20 giây
+number	Copy to Slot 2	Sao chép sang khe 1
+number	Exposure 0.3 EV step	Bước phơi sáng 3 EV
+number	Shoot 5 images	Chụp 15 ảnh
+number	Max. 1000 images	Tối đa 100 ảnh
+number	Battery level: 20%	Mức pin: 80%
+number	Record in 4K at 60p	Quay 4K ở 30p
+number	Wait 30 seconds.	Chờ vài giây.
+number	Up to 200 lenses	Tối đa 20 ống kính
+negation	Do not remove the memory card.	Hãy tháo thẻ nhớ.
+negation	Do not turn off the power.	Tắt nguồn.
+negation	Cannot connect to the network.	Đã kết nối mạng.
+negation	No images.	Có ảnh.
+negation	No memory card	Có thẻ nhớ
+negation	Recording is not possible.	Có thể quay.
+negation	Unable to print.	In được.
+negation	Remove the memory card.	Đừng tháo thẻ nhớ.
+negation	Turn the camera on.	Không được bật máy ảnh.
+negation	Never look at the sun through the lens.	Nhìn mặt trời qua ống kính.
+opposite	Enable	Tắt
+opposite	Disable	Bật
+opposite	Turn on the flash	Tắt đèn flash
+opposite	Turn the power off	Bật nguồn
+opposite	Turn the power off and on again.	Bật nguồn.
+opposite	Memory card is full.	Thẻ nhớ còn trống.
+opposite	Battery exhausted.	Pin đầy.
+opposite	Delete all images?	Giữ lại tất cả ảnh?
+opposite	Keep this setting?	Xóa cài đặt này?
+opposite	Lock the exposure	Mở khóa phơi sáng
+opposite	Unlock	Khóa
+opposite	Increase the brightness	Giảm độ sáng
+opposite	Decrease the volume	Tăng âm lượng
+opposite	Start recording	Dừng quay
+opposite	Stop recording	Bắt đầu quay
+opposite	Open the cover.	Đóng nắp.
+opposite	Left Eye	Mắt phải
+opposite	Move the frame to the right.	Di chuyển khung sang trái.
+opposite	Close the cover before recording.	Đóng nắp sau khi quay.
+opposite	Max. aperture	Khẩu độ tối thiểu
+opposite	Lowest quality	Chất lượng cao nhất
+opposite	White Balance	Cân bằng màu đen
+opposite	Brighter	Tối hơn
+opposite	External microphone	Micro bên trong máy
+opposite	Front Dial	Đĩa xoay phía sau
+opposite	Next page	Trang trước
+opposite	Upload to server	Tải về máy chủ
+opposite	Hide the grid	Hiển thị lưới
+opposite	Horizontal line	Đường dọc
+opposite	Slow Sync.	Đồng bộ nhanh
+opposite	High ISO	ISO thấp
+opposite	Manual Exposure	Phơi sáng tự động
+opposite	Format failed.	Định dạng thành công.
+opposite	Face Priority	Ưu tiên động vật
+accent	Format this card?	Dinh dang the nay?
+warn	White Balance	Can bang trang
+accent	Memory card is full.	The nho da day.
+accent	Shutter Speed	Toc do man trap
+accent	Self-timer	Hen gio chup
+accent	Do not remove the memory card.	Khong thao the nho.
+accent	Manual Focus	Lay net thu cong
+accent	Memory card is full.	Thẻ nho đã đây cac file.
+accent	Shutter Speed	Tốc độ màn trap
+accent	Recording media	Phương tien ghi
+english	Copyright Info	Copyright Info
+english	Memory card is full.	Memory card is full.
+english	Focus Area	Focus Area
+english	Shutter Speed	Shutter Speed
+english	Do not remove the memory card.	Do not remove the memory card.
+warn	Format this card?	Định dang thẻ này?
+warn	Focus Area	Vùng lay nét
+warn	Focus Area	Khu vực tiêu điểm
+warn	Image is not found.	Tìm thấy ảnh.
+good	Lens cleaning	Lau ống kính
+good	Silent shooting	Chụp im lặng
+good	Continuous shooting speed	Tốc độ chụp liên tục
+good	USB power supply	Cấp nguồn qua USB
+good	Time-lapse	Quay tua nhanh
+good	Release w/o Lens	Chụp không ống kính

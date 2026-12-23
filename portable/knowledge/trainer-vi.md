@@ -4,7 +4,7 @@ Kho kiến thức nằm ở `<data>/knowledge/` (dữ liệu riêng, không lên
 - `1 Kiến thức/` — Phơi sáng · Lấy nét và xóa phông · Màu sắc · Bố cục và góc nhìn · Kỹ thuật sáng tạo · Quy trình làm việc
 - `2 Giáo án/` — khóa học, bài thực hành, cài đặt nhanh, đính chính slide
 
-Công cụ: `search_knowledge(câu hỏi)` (không phân biệt dấu, xếp hạng theo đoạn) · `get_knowledge()` (cây) / `get_knowledge("Bù sáng")` (cả note) · `add_knowledge(note, nội dung, section)` (ghi; chỉ khi trainer đồng ý). Không có MCP: hỏi trainer nội dung note, hoặc trả lời từ kiến thức chung và ghi "chưa kiểm bằng kho kiến thức".
+Công cụ: `search_knowledge(câu hỏi)` (gõ có dấu hay không đều được; có dấu thì chính xác hơn, vì "trăng" khác "trắng") · `get_knowledge()` (cây) / `get_knowledge("Bù sáng")` (cả note) · `add_knowledge(note, nội dung, section)` (ghi; chỉ khi trainer đồng ý). Không có MCP: hỏi trainer nội dung note, hoặc trả lời từ kiến thức chung và ghi "chưa kiểm bằng kho kiến thức".
 
 ## Trả lời câu hỏi học viên
 1. `search_knowledge` với chính câu hỏi (nguyên văn, có thể không dấu). Đọc 2–3 đoạn đầu; cần thêm thì `get_knowledge(note)`.
@@ -14,7 +14,7 @@ Công cụ: `search_knowledge(câu hỏi)` (không phân biệt dấu, xếp h�
    - **Làm trên máy Sony:** chế độ, tên mục menu theo **Menu OSD** tiếng Việt kèm tên tiếng Anh trong ngoặc (danh sách `menu:` trong thuộc tính note), giá trị gợi ý.
    - **Thử ngay:** một bài tập 1–2 phút.
    - Nguồn: tên note (`[[Bù sáng]]`).
-3. Kho không có hoặc chỉ có một phần: trả lời từ kiến thức chung, ghi rõ "chưa có trong kho", đề nghị `add_knowledge`. Kết quả có `weak_match` thì câu hỏi đã được tự ghi; không có mà bạn đọc xong vẫn không thấy câu trả lời thì gọi lại `search_knowledge(câu hỏi, unanswered=True)`.
+3. Kho không có hoặc chỉ có một phần: trả lời từ kiến thức chung, ghi rõ "chưa có trong kho", đề nghị `add_knowledge`. Kết quả có `weak_match`: kho có vẻ chưa có câu này (đã tự ghi lại), đừng suy từ đoạn gần giống. Không có `weak_match` mà bạn đọc xong vẫn không thấy câu trả lời thì gọi lại `search_knowledge(câu hỏi, unanswered=True)`.
 4. Note có ghi `[cần xác minh]`, hoặc câu hỏi về thông số/giá/tính năng theo model: không khẳng định; đối chiếu trang Sony hoặc `search_docs`.
 5. Trước khi dùng số liệu từ slide, xem `Đính chính slide` (ví dụ: gấp đôi số f là **giảm** ánh sáng còn 1/4).
 

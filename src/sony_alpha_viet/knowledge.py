@@ -8,6 +8,7 @@ import hashlib
 import math
 import re
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -16,6 +17,7 @@ from . import core
 
 TAG = "sony-alpha-viet/kien-thuc"
 SKIP_SECTIONS = {"liên quan"}  # link lists: noise for search
+LABEL = re.compile(r"^[-*\s]*([^\n:?.]{3,80}\?)", re.M)  # "- *Ảnh bị nhòe là do đâu?*": the question itself
 
 
 def root(data: Path | None = None) -> Path:
@@ -46,28 +48,61 @@ def content_words(text: str) -> list[str]:
     return [t for t in re.findall(r"\w+", fold(text)) if t not in STOP]
 
 
-def note_text(n: dict) -> str:
-    return " ".join([*_names(n), n["body"]])
+# The same for a question typed with its accents, where "trăng" is not "trang" and "độ" is a real word. Also what every camera question says.
+STOP_VI = set("""là gì có không nào sao vì thế làm cách như thì đi để cho em anh chị mình tôi bạn khi nên cần bị được và hay hoặc với của trong trên ở ra vào một
+những các này đó đây à nhé bao nhiêu bằng rất thấy hơn từ đến sẽ đã đang phải muốn hỏi giúp về ai đâu lại cũng mà nếu ta việc vậy ạ nhỉ thôi luôn lên xuống
+gồm dùng kiểu loại kiểm tra máy ảnh sony chụp chọn cài đặt mấy tại tới rồi còn chỉ theo khác nhau vừa đủ tốt nhất ổn hợp lý""".split())
+STOP_PLAIN = {fold(w) for w in STOP_VI}
+OLD_TONE = re.compile(r"(?<!q)(o[áàảãạ]|o[éèẻẽẹ]|u[ýỳỷỹỵ])(?!\w)")  # "khoá" and "khóa" are one word
+NEW_TONE = dict(zip("oá oà oả oã oạ oé oè oẻ oẽ oẹ uý uỳ uỷ uỹ uỵ".split(), "óa òa ỏa õa ọa óe òe ỏe õe ọe úy ùy ủy ũy ụy".split()))
+MODEL = re.compile(r"\b(a\d{1,2}[a-z]?|zv-?e?\d+|rx\d+[a-z]?|fx\d+) (i{1,3}|iv|vi?|m\d)\b")  # "A7 V" is one name, not an A7 and a letter
 
 
-def coverage(query: str, texts: list[str] | None = None) -> float:
-    """0–1: how much of the query's own words, and of its neighbouring word pairs, one note contains. search() always finds something close;
-    this tells whether that is an answer. Pairs matter because Vietnamese words are written as several syllables ("pháo hoa")."""
-    if texts is None:
-        texts = [note_text(n) for n in load()]
-    docs = [re.findall(r"\w+", fold(t)) for t in texts]
-    q = re.findall(r"\w+", fold(query))
-    words, pairs = {t for t in q if t not in STOP}, {(a, b) for a, b in zip(q, q[1:]) if a not in STOP and b not in STOP}
-    if not words or not docs:
+@lru_cache(maxsize=8192)
+def _words(text: str, plain: bool) -> tuple:
+    text = fold(text) if plain else OLD_TONE.sub(lambda m: NEW_TONE[m.group()], core.nfc(text).lower())
+    return tuple(re.findall(r"\w+", MODEL.sub(r"\1\2", text)))
+
+
+def _question(text: str) -> tuple[bool, tuple, list]:
+    """(typed without accents, all its words, the words that say what it is about)."""
+    plain = fold(text) == re.sub(r"\s+", " ", core.nfc(text).lower()).strip()
+    words = _words(text, plain)
+    stop = STOP_PLAIN if plain else STOP_VI
+    return plain, words, list(dict.fromkeys(w for w in words if w not in stop)) or list(dict.fromkeys(words))
+
+
+def coverage(question: str, notes: list[dict] | None = None) -> float:
+    """0–1: how far one section of one note is about this question. search() always finds something close; this tells whether that is an answer.
+    A word counts in full when the title, an alias, a heading or a question in the text says it, or when the text has the question's own phrase;
+    a word that is only mentioned counts for less than half. The numbers were chosen on 60 questions and checked on 50 others."""
+    plain, asked, about = _question(question)
+    docs = []
+    for n in load() if notes is None else notes:
+        names = {w for x in _names(n) for w in _words(x, plain)}
+        for s in n["sections"]:
+            if s["heading"].lower() not in SKIP_SECTIONS:
+                docs.append((names.union(_words(s["heading"], plain), _words(" . ".join(LABEL.findall(s["text"])), plain)), _words(s["text"], plain)))
+    if not about or not docs:
         return 0.0
-    sets = [set(d) for d in docs]
-    weight = {w: math.log(1 + len(docs) / (1 + sum(w in s for s in sets))) for w in words}
+    df = Counter(w for strong, body in docs for w in strong.union(body))
+    weight = {w: math.log(1 + len(docs) / (1 + df[w])) for w in about}
+    phrases = [x for x in zip(asked, asked[1:], asked[2:]) if sum(w in weight for w in x) > 1]
     best = 0.0
-    for d, s in zip(docs, sets):
-        single = sum(weight[w] for w in words if w in s) / sum(weight.values())
-        near = len(pairs & set(zip(d, d[1:]))) / len(pairs) if pairs else single
-        best = max(best, (single + near) / 2)
-    return best
+    for strong, body in docs:
+        said = {w for x in set(phrases) & set(zip(body, body[1:], body[2:])) for w in x} if phrases else set()
+        n = Counter(w for w in body if w in weight)
+        best = max(best, sum(weight[w] * (1 if w in strong or w in said else 0.5 if n[w] > 1 else 0.4 if n[w] else 0) for w in about))
+    return best / sum(weight.values())
+
+
+def mentions(question: str, text: str) -> float:
+    """0–1: how many of the question's words, and of its neighbouring pairs, a text written for it contains."""
+    plain, asked, about = _question(question)
+    body = _words(text, plain)
+    pairs = {(a, b) for a, b in zip(asked, asked[1:]) if a in about and b in about}
+    single = len(set(about) & set(body)) / len(about) if about else 0.0
+    return (single + len(pairs & set(zip(body, body[1:]))) / len(pairs)) / 2 if pairs else single
 
 
 def sha1(text: str) -> str:

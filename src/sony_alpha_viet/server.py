@@ -181,7 +181,8 @@ def prepare_batch(items: list[dict]) -> list[dict]:
 @tool
 def check_translation(en: str, vi: str, max_width: int = 0, font_w: int = 0, font_h: int = 0, rows: int = 1,
                       linefeed: str = "Off", autofix: bool = True) -> dict:
-    """Kiểm tra bản dịch: tiếng Anh sót, từ bị cấm, viết tắt rụng chữ, biến/icon, thống nhất với bộ nhớ, độ rộng OSD.
+    """Kiểm tra bản dịch: sai số, mất phủ định, nghĩa trái ngược, thiếu dấu, chưa dịch, tiếng Anh sót, từ bị cấm, viết tắt rụng chữ, biến/icon,
+    thống nhất với bộ nhớ, độ rộng OSD. ok=False: phải sửa. Mục "warn": đọc lại, chỉ giữ khi có lý do. ok=True không bảo đảm đúng nghĩa: tự đọc lại bản gốc.
     autofix=True: áp quy tắc tự động trước rồi kiểm tra lại, trả về bản đã sửa."""
     lay = _layout(max_width, font_w, font_h, rows, linefeed)
     fixed = core.apply_rules(store, vi, en, lay) if autofix else {"text": vi, "changed": False, "applied": []}
@@ -666,11 +667,11 @@ def search_knowledge(query: str, limit: int = 6, unanswered: bool = False) -> li
     unanswered=True: gọi lại sau khi đã đọc kết quả mà không có câu trả lời, để ghi câu hỏi vào danh sách cần bổ sung."""
     from . import knowledge
     rows = knowledge.search(query, limit)
-    if PUBLIC:
-        return rows
+    weak = "Kho có vẻ chưa trả lời được câu này{}. Đọc các đoạn trên: nếu không có câu trả lời, nói rõ \"chưa có trong kho\", không suy từ đoạn gần giống."
+    if PUBLIC:  # the question is not stored
+        return rows + ([{"weak_match": weak.format("")}] if query.strip() and knowledge.coverage(query) < lessons.WEAK else [])
     gap = lessons.see_question(query, unanswered)
-    return _with_lessons(rows, query, "training", general=2,
-                         **({"weak_match": "Kho có vẻ chưa trả lời được câu này; đã ghi vào danh sách cần bổ sung. Nếu các đoạn trên không trả lời, nói rõ \"chưa có trong kho\"."} if gap else {}))
+    return _with_lessons(rows, query, "training", general=2, **({"weak_match": weak.format("; đã ghi vào danh sách cần bổ sung")} if gap else {}))
 
 
 @tool
