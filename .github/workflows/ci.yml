@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ main, claude/festive-tesla-28fj8u ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}  # on main every version must finish: release.yml waits for it
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}  # on main every version must finish: release.yml waits
+  cancel-in-progress: true
 
 jobs:
   test:
