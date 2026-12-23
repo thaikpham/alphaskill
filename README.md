@@ -207,7 +207,7 @@ uv run alphaskill check
 ```
 
 - Edit rules in `skills/sony-alpha-viet/` and data in `data-sample/` (or the private folder, then `alphaskill export`). Never edit `llms-*.txt` or `portable/knowledge/` by hand: `alphaskill build` regenerates them and `alphaskill build --check` fails when they are stale.
-- CI runs ruff and the test suite on Linux (Python 3.10 and 3.13), Windows and macOS, and checks that the generated bundles are current. After it passes on `main`, `release.yml` tags the version and publishes it. `api.yml` asks the public API known questions after each deploy and four times a day.
+- CI runs ruff and the test suite on Linux (Python 3.10 and 3.13), Windows and macOS, and checks that the generated bundles are current. After it passes on `main`, `release.yml` tags the version and publishes it. When GitHub has no macOS machine to give, the result from the pull request counts, if it tested exactly the same files (`scripts/ci_passed.sh`). `api.yml` asks the public API known questions after each deploy and four times a day.
 - The public API runs on a Cloudflare Worker + Container (`wrangler.jsonc`, `worker/index.ts`, `Dockerfile`), deployed on every push to `main`. The container runs `sony-alpha-viet-mcp --http --read-only` on `data-sample/`. `api/index.py` + `vercel.json` are the old Vercel setup.
 - A Claude Code hook (`scripts/claude_hook.py`) blocks committing private data (PDF, XLSX, `tm.jsonl`, `LEARNING_LOG.md`, `knowledge/` outside `data-sample/`) to this repo and rebuilds `portable/` after skill edits.
 - Guide for AI agents reading the repo: [AGENTS.md](AGENTS.md), [llms.txt](llms.txt). Changes: [CHANGELOG.md](CHANGELOG.md). Privacy: [PRIVACY.md](PRIVACY.md). Security: [SECURITY.md](SECURITY.md).
