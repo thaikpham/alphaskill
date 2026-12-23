@@ -471,7 +471,7 @@ def write_pack(articles: list[dict], repo: str, name: str, overwrite: bool = Fal
         "import type { Article } from '../types'\n\n"
         "/** Written by alphaskill (sony-alpha-viet `colorlab_pack`) from Markdown. Edit the Markdown, then rewrite. */\n"
         f"export const {var}: readonly Article[] = {json.dumps(pages, ensure_ascii=False, indent=2)}\n",
-        encoding="utf-8")
+        encoding="utf-8", newline="\n")
     src = index.read_text(encoding="utf-8")
     imp = f"import {{ {var} }} from './{name}'\n"
     if imp not in src:
@@ -481,7 +481,7 @@ def write_pack(articles: list[dict], repo: str, name: str, overwrite: bool = Fal
             src = re.sub(r"(export const PACKS[^=]*=\s*)\{\s*\}", lambda m: f"{m[1]}{{ {entry} }}", src, count=1)
         else:
             src = re.sub(r"(export const PACKS[^=]*=\s*\{)", lambda m: f"{m[1]}\n  {entry},", src, count=1)
-        index.write_text(src, encoding="utf-8")
+        index.write_text(src, encoding="utf-8", newline="\n")
 
     out: dict[str, Any] = {
         "ok": True, "path": str(pack_file), "index": str(index), "problems": [],
@@ -490,16 +490,16 @@ def write_pack(articles: list[dict], repo: str, name: str, overwrite: bool = Fal
                  f"npm run push:lab -- --target content --pack {name}"]}
     if check_gate:
         r = subprocess.run(["npx", "vitest", "run", "src/lib/lab/packs"], cwd=packs.parents[3],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
         log = r.stdout + r.stderr
         out["gate"] = "passed" if r.returncode == 0 else "failed"
         out["gate_log"] = "\n".join(log.strip().splitlines()[-30:])
         out["ok"] = r.returncode == 0
         if r.returncode != 0:
             if pack_existed:
-                pack_file.write_text(pack_backup, encoding="utf-8")
+                pack_file.write_text(pack_backup, encoding="utf-8", newline="\n")
             else:
                 pack_file.unlink(missing_ok=True)
-            index.write_text(index_backup, encoding="utf-8")
+            index.write_text(index_backup, encoding="utf-8", newline="\n")
             out["restored"] = True
     return out

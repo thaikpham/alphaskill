@@ -12,7 +12,7 @@ import time
 import unicodedata
 from collections import defaultdict
 
-from . import meaning, merge
+from . import meaning, merge, widths
 from .paths import DATA, base_for, exclusive
 
 TOKEN_RE = re.compile(r"<c[0-9A-Fa-f]+>|\$\{[^{}]*\}")
@@ -144,7 +144,7 @@ def _save(name, obj):
     tmp = DATA / f"{name}.{os.getpid()}.tmp"
     with exclusive(DATA):
         try:
-            with open(tmp, "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
                 f.write(merge.dumps(name, obj))
                 f.flush()
                 os.fsync(f.fileno())
@@ -161,7 +161,7 @@ def _save(name, obj):
 
 
 def _append(name, obj):
-    with exclusive(DATA), open(DATA / name, "a", encoding="utf-8") as f:
+    with exclusive(DATA), open(DATA / name, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
@@ -289,39 +289,11 @@ def is_draft(row: dict) -> bool:
 
 
 # ---------------- OSD width estimate ----------------
-_FONT_CANDIDATES = [
-    os.environ.get("SONY_VN_FONT", ""),
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/Library/Fonts/Arial.ttf",
-    "C:/Windows/Fonts/arial.ttf",
-]
-_font_cache: dict = {}
-
-
-def _font(h: int):
-    try:
-        from PIL import ImageFont
-    except ImportError:
-        return None
-    if h not in _font_cache:
-        _font_cache[h] = None
-        for p in _FONT_CANDIDATES:
-            if p and os.path.exists(p):
-                _font_cache[h] = ImageFont.truetype(p, h)
-                break
-    return _font_cache[h]
-
-
 def est_width(text: str, font_w: float, font_h: float) -> float:
     """Substitute-font estimate calibrated on Sony UniversOTS strings (0.92 of Max Width = safe)."""
     text = re.sub(r"<c[0-9A-Fa-f]{4}>", "W", text)
     text = re.sub(r"\$\{v\d+(:\d+)?\}", "00", text)
-    f = _font(int(round(float(font_h))))
-    if f is None:
-        return len(text) * 0.5 * float(font_w)
-    return f.getlength(text) * (float(font_w) / float(font_h))
+    return widths.ems(text) * float(font_w)
 
 
 def effective_layout(en: str, layout: dict | None) -> dict | None:

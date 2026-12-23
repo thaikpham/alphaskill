@@ -74,7 +74,7 @@ def note_name(en: str) -> str:
 def write_note(path: Path, props: dict, body: str):
     path.parent.mkdir(parents=True, exist_ok=True)
     fm = yaml.safe_dump(props, allow_unicode=True, sort_keys=False, width=10**6).strip()
-    path.write_text(f"---\n{fm}\n---\n\n{body.strip()}\n", encoding="utf-8")
+    path.write_text(f"---\n{fm}\n---\n\n{body.strip()}\n", encoding="utf-8", newline="\n")
 
 
 def read_note(path: Path) -> tuple[dict, str]:
@@ -233,7 +233,7 @@ def export(store: core.Store) -> dict:
                        "> Bản sao chỉ đọc. Sửa ở repo `alphaskill` rồi export lại.\n\n" + re.sub(r"^---\n.*?\n---\n", "", text, flags=re.S))
     template = (SKILL / "templates" / "blog-post-template.md").read_text(encoding="utf-8")
     (root / BLOG / "Mẫu").mkdir(parents=True, exist_ok=True)
-    (root / BLOG / "Mẫu" / "Bài blog SEO.md").write_text(template, encoding="utf-8")
+    (root / BLOG / "Mẫu" / "Bài blog SEO.md").write_text(template, encoding="utf-8", newline="\n")
 
     doc_info = export_docs(store)
     kb = export_knowledge(kb_dir())
@@ -331,7 +331,7 @@ def import_knowledge(apply: bool = False) -> dict:
             text = _kb_text(props, body)
             dest = knowledge.root() / c["path"]
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(text, encoding="utf-8")
+            dest.write_text(text, encoding="utf-8", newline="\n")
             p2, b2 = knowledge.split_note(text)
             write_note(root / c["path"], {**p2, "kb_hash": knowledge.sha1(text)}, b2)
     return {"changes": changes, "applied": apply and bool(changes)}
@@ -457,6 +457,7 @@ def audit_note(path: str, primary_keyword: str = "") -> dict:
 
 
 def main():
+    paths.utf8_console()
     ap = argparse.ArgumentParser(description="Đồng bộ Sony Alpha Việt với vault Obsidian")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("export", help="ghi/cập nhật note thuật ngữ, bảng, rà soát, bản sao skill")

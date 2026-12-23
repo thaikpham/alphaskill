@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/hooks/stop.py\" codex",
+            "command": "uv run --no-project --quiet --directory \"${PLUGIN_ROOT}\" python hooks/stop.py codex",
             "timeout": 10
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/hooks/session_end.py\"",
+            "command": "uv run --no-project --quiet --directory \"${PLUGIN_ROOT}\" python hooks/session_end.py",
             "timeout": 3
           }
         ]

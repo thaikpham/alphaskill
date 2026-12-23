@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -56,7 +57,14 @@ def data_file(data: Path, name: str) -> Path:
 
 def _mark(data: Path):
     (data / MARKER).write_text(json.dumps({"version": 1, "note": "Chỉ chứa phần đã học; dữ liệu gốc nằm trong plugin (data-sample/)."},
-                                          ensure_ascii=False), encoding="utf-8")
+                                          ensure_ascii=False), encoding="utf-8", newline="\n")
+
+
+def utf8_console() -> None:
+    """Vietnamese in a terminal or a pipe whose code page has no such letters (cp1252 on Windows): print it, never stop with an error."""
+    for s in (sys.stdin, sys.stdout, sys.stderr):
+        if (getattr(s, "encoding", None) or "utf-8").lower().replace("-", "") != "utf8" and hasattr(s, "reconfigure"):
+            s.reconfigure(encoding="utf-8", errors="replace")
 
 
 # ---------------- one writer at a time, across processes ----------------
@@ -174,7 +182,7 @@ def split_copy(data: Path, sample: Path) -> dict:
 
     def write(name, obj):
         tmp = data / f"{name}.tmp"
-        tmp.write_text(merge.dumps(name, obj), encoding="utf-8")
+        tmp.write_text(merge.dumps(name, obj), encoding="utf-8", newline="\n")
         tmp.replace(data / name)
 
     base, old = read(sample, "glossary.json"), read(data, "glossary.json")

@@ -3,7 +3,7 @@ name = "sony-alpha-viet"
 version = "1.15.0"
 description = "Claude Code plugin + MCP server: dịch menu Sony sang tiếng Việt + hỗ trợ viết blog SEO/AIO (AIO-first)"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.10,<2", "pillow", "xlrd==2.0.1", "olefile", "pyyaml", "httpx>=0.27"]
+dependencies = ["mcp>=1.10,<2", "xlrd==2.0.1", "olefile", "pyyaml", "httpx>=0.27"]
 
 [project.scripts]
 alphaskill = "sony_alpha_viet.cli:main"

@@ -160,7 +160,7 @@ def _load(path: Path, default):
 
 
 def _save(path: Path, obj) -> None:
-    path.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+    path.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
 
 
 def migrate(data: Path) -> dict:
@@ -247,7 +247,7 @@ def migrate(data: Path) -> dict:
         if "### 11. HELP TEXT" not in new:
             new = new.rstrip("\n") + "\n" + RULES_MD_SECTION
         if new != text:
-            mpath.write_text(new, encoding="utf-8")
+            mpath.write_text(new, encoding="utf-8", newline="\n")
             report["rules_md_updated"] = True
     return report
 

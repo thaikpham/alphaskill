@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/stop.py\"",
+            "command": "uv run --no-project --quiet --directory \"${CLAUDE_PLUGIN_ROOT}\" python hooks/stop.py",
             "timeout": 10
           }
         ]

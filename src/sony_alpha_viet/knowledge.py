@@ -241,5 +241,5 @@ def add(note: str, text: str, section: str = "Câu hỏi học viên hay hỏi",
     else:
         body += f"\n\n## {section}\n\n{text}\n"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(join_note(props, body), encoding="utf-8")
+    path.write_text(join_note(props, body), encoding="utf-8", newline="\n")
     return {"path": rel, "section": section, "created": created}

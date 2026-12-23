@@ -66,6 +66,6 @@ def save(name: str, value: str) -> dict:
         out[name] = value
     paths.CONFIG.parent.mkdir(parents=True, exist_ok=True)
     tmp = paths.CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     tmp.replace(paths.CONFIG)
     return out

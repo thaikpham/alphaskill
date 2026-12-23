@@ -104,10 +104,10 @@ def write_suite(suite: list[dict], folder: Path) -> None:
         d = folder / c["name"] / "graders"
         d.mkdir(parents=True)
         head = yaml.safe_dump({"max_turns": 25, "timeout_seconds": 300, "allowed_tools": ["Skill", "Read", "Glob", "Grep"]}, sort_keys=False)
-        (d.parent / "prompt.md").write_text(f"---\n{head}---\n\n{c['prompt']}\n", encoding="utf-8")
+        (d.parent / "prompt.md").write_text(f"---\n{head}---\n\n{c['prompt']}\n", encoding="utf-8", newline="\n")
         for name, g in c["graders"].items():
             spec = yaml.safe_dump({k: v for k, v in g.items() if k != "body"}, allow_unicode=True, sort_keys=False, width=10**6)
-            (d / f"{name}.md").write_text(f"---\n{spec}---\n\n{g.get('body', '')}\n", encoding="utf-8")
+            (d / f"{name}.md").write_text(f"---\n{spec}---\n\n{g.get('body', '')}\n", encoding="utf-8", newline="\n")
 
 
 def stage(suite: list[dict], tmp: Path, source: Path | None = None) -> Path:
@@ -117,17 +117,17 @@ def stage(suite: list[dict], tmp: Path, source: Path | None = None) -> Path:
     shutil.copytree(source or core.DATA, data, ignore=shutil.ignore_patterns(".git", "projects", "originals", "LEARNING_LOG.md", score.EVALS))
     hidden = {core._key(en) for c in suite for en in c.get("hide", [])}
     if hidden:
-        (data / "tm.jsonl").write_text(merge.dumps("tm.jsonl", [t for t in core._load("tm.jsonl", [], data) if core._key(t["en"]) not in hidden]), encoding="utf-8")
+        (data / "tm.jsonl").write_text(merge.dumps("tm.jsonl", [t for t in core._load("tm.jsonl", [], data) if core._key(t["en"]) not in hidden]), encoding="utf-8", newline="\n")
         rules = core._load("rules.json", {}, data)
         rules["exact"] = {k: v for k, v in rules.get("exact", {}).items() if core._key(k) not in hidden}
-        (data / "rules.json").write_text(merge.dumps("rules.json", rules), encoding="utf-8")
+        (data / "rules.json").write_text(merge.dumps("rules.json", rules), encoding="utf-8", newline="\n")
     shutil.copytree(ROOT / "skills", plugin / "skills")
     manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
     manifest.pop("hooks", None)
     manifest["mcpServers"] = {"sony-alpha-viet": {"command": sys.executable, "args": ["-m", "sony_alpha_viet.server"],
                                                   "env": {"SONY_VN_DATA": str(data), "SONY_VN_SYNC": "0", "PYTHONPATH": str(ROOT / "src")}}}
     (plugin / ".claude-plugin").mkdir()
-    (plugin / ".claude-plugin/plugin.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    (plugin / ".claude-plugin/plugin.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8", newline="\n")
     write_suite(suite, plugin / "evals")
     return plugin
 
@@ -220,7 +220,7 @@ def run_other(store, ai: str, model: str, runs: int, limit: int, new: int, jobs:
     if "error" in result:
         return result
     if keep:
-        Path(keep).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+        Path(keep).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     command = evals_hosts.COMMAND[ai]
     row = summarize(result, suite, model or result["model"] or f"mặc định của {command} {evals_hosts.version(ai)}".strip(), ai)
     if core.DATA.resolve() != paths.SAMPLE.resolve() and not case:
@@ -242,6 +242,7 @@ def run_public_other(ai: str, model: str, runs: int, jobs: int, calls: int, case
 
 
 def main() -> int:
+    paths.utf8_console()
     ap = argparse.ArgumentParser(description="So kết quả có và không có skill trên chính những lỗi bạn đã sửa. Gọi model thật, tính vào hạn mức tài khoản.")
     ap.add_argument("--ai", choices=("claude", "gpt", "gemini"), default="claude",
                     help="AI được chấm: claude (Claude Code), gpt (Codex CLI) hoặc gemini (Gemini CLI); công cụ đó phải đã đăng nhập trên máy này")

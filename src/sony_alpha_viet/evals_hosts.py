@@ -45,8 +45,8 @@ def prepare(tmp: Path, data: Path, tools: list[str]) -> dict[str, Path]:
     shutil.copy(ROOT / "GEMINI.md", arms["with"])
     (arms["with"] / ".gemini").mkdir()
     (arms["with"] / ".gemini/settings.json").write_text(json.dumps(
-        {"mcpServers": {NAME: {**server(data), "includeTools": tools, "trust": True}}}, ensure_ascii=False), encoding="utf-8")
-    (tmp / "may.toml").write_text(MAY, encoding="utf-8")
+        {"mcpServers": {NAME: {**server(data), "includeTools": tools, "trust": True}}}, ensure_ascii=False), encoding="utf-8", newline="\n")
+    (tmp / "may.toml").write_text(MAY, encoding="utf-8", newline="\n")
     return arms
 
 
@@ -191,7 +191,7 @@ def run(ai: str, suite: list[dict], data: Path, tmp: Path, tools: list[str], mod
 
 def version(ai: str) -> str:
     try:
-        r = subprocess.run([shutil.which(COMMAND[ai]) or COMMAND[ai], "--version"], capture_output=True, text=True, timeout=30)
+        r = subprocess.run([shutil.which(COMMAND[ai]) or COMMAND[ai], "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
         return " ".join(re.findall(r"\d+\.\d+\.\d+\S*", r.stdout)[:1])
     except (OSError, subprocess.TimeoutExpired):
         return ""

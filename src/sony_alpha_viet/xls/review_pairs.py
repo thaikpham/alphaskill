@@ -108,13 +108,15 @@ def rows_from_folder(folder: str | Path) -> list[dict]:
 
 
 def main(argv: list[str]) -> int:
+    from .. import paths
+    paths.utf8_console()
     if len(argv) != 3:
         print(__doc__.strip().splitlines()[-1].strip())
         return 2
     folder, out_xlsx, mapping = argv
     tabs = build_pairs(rows_from_folder(folder))
     write_xlsx(out_xlsx, tabs)
-    Path(mapping).write_text(json.dumps(tabs, ensure_ascii=False), encoding="utf-8")
+    Path(mapping).write_text(json.dumps(tabs, ensure_ascii=False), encoding="utf-8", newline="\n")
     print(json.dumps({n: len(v) for n, v in tabs.items()}, ensure_ascii=False),
           "rows", sum(len(it["rows"]) for v in tabs.values() for it in v))
     return 0

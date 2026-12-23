@@ -2,49 +2,64 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, claude/festive-tesla-28fj8u ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
-    runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python: ["3.10", "3.13"]
+        include:
+          - { os: ubuntu-latest, python: "3.10" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+          - { os: macos-latest, python: "3.13" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      UV_PYTHON: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # the version check compares with the base commit
-      
+
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          
-      - name: Set up Python
-        run: uv python install ${{ matrix.python }}
-        
+
       - name: Install dependencies
         run: uv sync --all-extras
-        
+
       - name: Lint with ruff
-        run: uv run ruff check --select F src/ tests/ scripts/
-        
+        run: uv run ruff check --select F src/ tests/ scripts/ hooks/
+
+      # What a newcomer does first, with output going to a pipe: cp1252 on Windows
+      - name: Start as a newcomer
+        run: |
+          uv run alphaskill info
+          uv run alphaskill config voice neutral
+
       - name: Run tests
         run: uv run pytest -q
 
-      - name: Check portable/ is up to date
-        run: |
-          python3 scripts/build_portable.py
-          git diff --exit-code portable/
+      - name: Check that generated files are up to date
+        run: uv run python scripts/build_portable.py --check
 
       - name: Check that the version was raised
+        if: matrix.os == 'ubuntu-latest'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/version.py check "$BASE"
 
       - name: Check plugin.json & marketplace.json
+        if: matrix.os == 'ubuntu-latest'
         run: |
-          uv run python -m json.tool .claude-plugin/plugin.json > /dev/null
-          test -f .claude-plugin/marketplace.json && uv run python -m json.tool .claude-plugin/marketplace.json > /dev/null || echo "marketplace.json missing - optional"
+          python3 -m json.tool .claude-plugin/plugin.json > /dev/null
+          python3 -m json.tool .claude-plugin/marketplace.json > /dev/null

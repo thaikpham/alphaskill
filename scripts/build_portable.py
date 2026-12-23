@@ -477,6 +477,7 @@ def check(files: dict[Path, str]) -> int:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles and pipes: cp1252 has no Vietnamese
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check", action="store_true",
                         help="không ghi file; thoát 1 nếu file trên đĩa khác bản sinh ra")

@@ -131,7 +131,7 @@ def _merge_in(data: Path, ref: str) -> dict:
     try:
         _git(data, *who, "merge", "--no-commit", "--no-ff", ref, ok=(0, 1))
         for name, got in ready.items():
-            (data / name).write_text(merge.dumps(name, got), encoding="utf-8")
+            (data / name).write_text(merge.dumps(name, got), encoding="utf-8", newline="\n")
             _git(data, "add", "--", name)
         if conflicts:
             now = datetime.now().isoformat(timespec="seconds")
@@ -272,6 +272,7 @@ def end_apart() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    paths.utf8_console()
     argv = sys.argv[1:] if argv is None else argv
     todo = {"status": status, "pull": pull, "push": push, "end": end}
     if len(argv) != 1 or argv[0] not in todo:

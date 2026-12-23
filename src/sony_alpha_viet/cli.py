@@ -31,6 +31,7 @@ def _repo(cmd: str) -> Path:
 
 
 def _script(cmd: str, name: str, args: list[str], env: dict | None = None) -> int:
+    env = {**(os.environ if env is None else env), "PYTHONIOENCODING": "utf-8:replace"}
     root = _repo(cmd)
     runner = ["bash"] if name.endswith(".sh") else [sys.executable]
     return subprocess.call([*runner, str(root / "scripts" / name), *args], cwd=root, env=env)
@@ -203,6 +204,8 @@ def usage() -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from . import paths
+    paths.utf8_console()
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(usage())

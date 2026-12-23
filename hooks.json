@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 hooks/stop.py antigravity",
+            "command": "uv run --no-project --quiet python hooks/stop.py antigravity",
             "timeout": 10
           }
         ]
@@ -15,7 +15,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "python3 hooks/stop.py antigravity",
+        "command": "uv run --no-project --quiet python hooks/stop.py antigravity",
         "timeout": 10
       }
     ]

@@ -304,11 +304,11 @@ def test_every_host_declares_both_hooks():
     command = lambda hooks, event: hooks[event][0]["hooks"][0]["command"]
     claude, codex_hooks = load(".claude-plugin/plugin.json")["hooks"], load(load(".codex-plugin/plugin.json")["hooks"])["hooks"]
     shared = load("hooks/hooks.json")["hooks"]  # read by Gemini CLI and Claude Code alike; Claude Code skips AfterAgent
-    assert command(claude, "Stop").endswith('/hooks/stop.py"') and command(codex_hooks, "Stop").endswith('/hooks/stop.py" codex')
-    assert command(shared, "AfterAgent").endswith('/hooks/stop.py" gemini')
+    assert command(claude, "Stop").endswith('" python hooks/stop.py') and command(codex_hooks, "Stop").endswith('" python hooks/stop.py codex')
+    assert command(shared, "AfterAgent").endswith('" python hooks/stop.py gemini')
     assert "session_end.py" in command(codex_hooks, "SessionEnd") and codex_hooks["SessionEnd"][0]["hooks"][0]["timeout"] <= 3
     # each host fills in its own variable and the shell drops the other: one entry, and never two pushes in Claude Code
-    assert command(shared, "SessionEnd") == 'python3 "${CLAUDE_PLUGIN_ROOT}${extensionPath}/hooks/session_end.py"' and "SessionEnd" not in claude
+    assert command(shared, "SessionEnd") == 'uv run --no-project --quiet --directory "${CLAUDE_PLUGIN_ROOT}${extensionPath}" python hooks/session_end.py' and "SessionEnd" not in claude
 
 
 def test_session_end_leaves_a_gemini_extension_untouched(tmp_path):

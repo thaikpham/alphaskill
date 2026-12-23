@@ -725,7 +725,7 @@ def colorlab_html(source: str, out: str = "", fragment: bool = False) -> dict:
     target = None if not OWN_FILES else Path(out).expanduser() if out else (path.with_name(r["article"]["id"] + (".fragment" if fragment else "") + ".html") if path else None)
     if target is None:
         return {"html": html, "problems": r["problems"], "notes": r["notes"]}
-    target.write_text(html, encoding="utf-8")
+    target.write_text(html, encoding="utf-8", newline="\n")
     return {"path": str(target), "bytes": len(html.encode()), "problems": r["problems"], "notes": r["notes"]}
 
 
@@ -749,7 +749,7 @@ def colorlab_pack(sources: list[str], name: str, repo: str = "", overwrite: bool
     out = colorlab.write_pack(results, repo, name, overwrite=overwrite)
     if out.get("gate") == "failed":
         if index_before is not None:
-            (packs / "index.ts").write_text(index_before, encoding="utf-8")
+            (packs / "index.ts").write_text(index_before, encoding="utf-8", newline="\n")
         if not existed:
             (packs / f"{name}.ts").unlink(missing_ok=True)
         out["rolled_back"] = True
@@ -820,6 +820,7 @@ def main():
     """stdio (Claude Code, Codex, Gemini CLI, Antigravity) by default; --http for remote clients (ChatGPT developer mode, other MCP hosts)."""
     import argparse
     import sys
+    paths.utf8_console()
     ap = argparse.ArgumentParser()  # prog from argv: sony-alpha-viet-mcp or "alphaskill serve"
     ap.add_argument("--http", action="store_true", help="chạy HTTP thay vì stdio: MCP ở /mcp, REST JSON ở /v1/<tool>")
     ap.add_argument("--host", default="127.0.0.1")

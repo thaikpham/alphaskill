@@ -310,7 +310,7 @@ def sync_css(page_url: str) -> dict:
                                            rows=[["a", "b", "c"], ["d", "e", "f"]], caption="c", label="l", beforeLabel="a",
                                            afterLabel="b", provider="youtube", id="x") for k in kinds]}))
     pruned = _prune(css, used)
-    (ASSETS / "site.css").write_text(f"/* Pruned from {page_url} by colorlab_html.sync_css. Do not edit by hand. */\n{pruned}\n", encoding="utf-8")
+    (ASSETS / "site.css").write_text(f"/* Pruned from {page_url} by colorlab_html.sync_css. Do not edit by hand. */\n{pruned}\n", encoding="utf-8", newline="\n")
     return {"source_bytes": len(css), "pruned_bytes": len(pruned), "classes": len(used)}
 
 
