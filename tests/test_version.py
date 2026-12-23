@@ -56,7 +56,7 @@ def test_shipped_change_needs_a_bump(v):
 
 def test_one_manifest_out_of_step(v):
     p = v.ROOT / "gemini-extension.json"
-    p.write_text(p.read_text(encoding="utf-8").replace('"version": "', '"version": "9'))
+    p.write_text(p.read_text(encoding="utf-8").replace('"version": "', '"version": "9'), encoding="utf-8")
     assert "không khớp" in v.check()[0]
     with pytest.raises(SystemExit):
         v.bump("0.0.1")
