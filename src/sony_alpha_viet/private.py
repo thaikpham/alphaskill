@@ -28,7 +28,7 @@ from mcp.types import ToolAnnotations
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
-from . import paths, server, sync
+from . import api, paths, server, sync
 
 KEY_FILE = paths.CONFIG.with_name("login.key")
 # Where each app takes the user back to after the login (Google: developers.google.com/connected-apps/mcp/oauth).
@@ -197,7 +197,7 @@ def build_app(url: str, key: str, apps: tuple = ()):
                                      client_registration_options=ClientRegistrationOptions(enabled=True, valid_scopes=[SCOPE], default_scopes=[SCOPE]))
     mcp._auth_server_provider, mcp._token_verifier = login, ProviderTokenVerifier(login)
     mcp.custom_route("/login", methods=["GET", "POST"])(login.page)
-    return mcp.streamable_http_app()
+    return api.BodyLimit(mcp.streamable_http_app(), 2_000_000)  # the login page is open to everybody
 
 
 def serve(url: str, host: str, port: int, apps: tuple = ()) -> None:

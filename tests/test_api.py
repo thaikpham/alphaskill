@@ -2,19 +2,10 @@
 import json
 from pathlib import Path
 
-import pytest
-from starlette.testclient import TestClient
 
-from sony_alpha_viet import api, server
+from sony_alpha_viet import server
 
 POST_MD = (Path(__file__).parent / "fixtures/colorlab-post.md").read_text(encoding="utf-8")
-
-
-@pytest.fixture(scope="module")
-def client():
-    server.make_public()
-    with TestClient(api.build_app(), base_url="https://api.alphacolorlab.com") as c:
-        yield c
 
 
 def test_index_lists_only_read_tools(client):

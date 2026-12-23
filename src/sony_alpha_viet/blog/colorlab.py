@@ -29,6 +29,8 @@ import re
 import unicodedata
 from typing import Any
 
+from ._doc import COMMENT_RX, until_last
+
 EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF⌀-⏿☀-➿⬀-⯿]")
 PLACEHOLDER = "[CẦN BỔ SUNG"
 UNVERIFIED = re.compile(r"\[cần xác minh", re.I)
@@ -49,7 +51,7 @@ def slugify(title: str) -> str:
 
 
 def plain(md: str) -> str:
-    md = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", md)
+    md = re.sub(r"!?\[([^\[\]]*)\]\([^()]*\)", r"\1", md)
     md = re.sub(r"(\*\*|__)(.+?)\1", r"\2", md)
     md = re.sub(r"(?<![\w*])[*_](\S(?:.*?\S)?)[*_](?![\w*])", r"\1", md)
     return unicodedata.normalize("NFC", re.sub(r"`([^`]*)`", r"\1", md).strip())
@@ -101,7 +103,7 @@ def md_to_article(text: str, **overrides) -> dict[str, Any]:
     """Markdown -> {"article": Article, "problems": [...], "notes": [...]}."""
     fm, body = _frontmatter(unicodedata.normalize("NFC", text))
     fm.update({k: v for k, v in overrides.items() if v not in ("", None)})
-    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    body = until_last("-->", COMMENT_RX, "", body)
     checked = _iso(fm.get("checked") or fm.get("updated"))
     blocks: list[dict] = []
     sources: list[dict] = []
@@ -218,7 +220,7 @@ def md_to_article(text: str, **overrides) -> dict[str, Any]:
             add_p("; ".join(items) + ".")
             notes.append("a list became one paragraph (the site has no list block): rewrite it as prose")
             continue
-        para = []
+        para, i = [s], i + 1  # always take this line: "#hashtag" or an empty "- " starts like a block but is none
         while i < len(lines) and lines[i].strip() and not re.match(r"\s*(#|>|\||[-*+]\s|\d+[.)]\s|!\[)", lines[i]):
             para.append(lines[i].strip())
             i += 1

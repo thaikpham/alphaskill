@@ -18,6 +18,8 @@
     // the old notes for 5 minutes, longer than api-deploy-check.yml waits. Seconds.
     "code_update_strategy": { "mode": "deferred", "max_delay": 30 }
   },
+  // Counted by address in worker/index.ts. namespace_id: any number no other rate limit of this account uses.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "8765", "simple": { "limit": 300, "period": 60 } }],
   "exports": {
     "ApiContainer": { "type": "durable-object", "storage": "sqlite" }
   },

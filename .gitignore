@@ -18,6 +18,8 @@ evals.jsonl
 evals/results/
 /LEARNING_LOG.md
 /knowledge/
+*.data.lock
+*.broken-*
 
 # impeccable working files (decision page, mocks)
 .impeccable/

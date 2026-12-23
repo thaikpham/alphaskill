@@ -1,6 +1,30 @@
 import json
+import os
 import shutil
 import pytest
+
+
+@pytest.fixture(scope="module")
+def client():
+    """The public API as strangers see it. make_public() changes the one server object of this process, so everything is put back after."""
+    from starlette.testclient import TestClient
+
+    from sony_alpha_viet import api, server
+    tools = server.mcp._tool_manager._tools
+    kept, inside = dict(tools), {n: (t.fn, t.is_async, t.annotations) for n, t in tools.items()}
+    flags, how, net = (server.PUBLIC, server.OWN_FILES), server.mcp._mcp_server.instructions, os.environ.get("SONY_VN_NO_NET")
+    server.make_public()
+    server.mcp._session_manager = None  # it runs only once, and another test module may have used it
+    with TestClient(api.build_app(), base_url="https://api.alphacolorlab.com") as c:
+        yield c
+    server.PUBLIC, server.OWN_FILES = flags
+    server.mcp._mcp_server.instructions = how
+    tools.clear()
+    tools.update(kept)
+    for name, (fn, is_async, notes) in inside.items():
+        tools[name].fn, tools[name].is_async, tools[name].annotations = fn, is_async, notes
+    if net is None:
+        os.environ.pop("SONY_VN_NO_NET", None)
 
 
 @pytest.fixture()

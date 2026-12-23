@@ -33,12 +33,12 @@ def _sentences(a):
             continue
         for s in re.split(r"(?<=[.!?])\s+", raw.strip()):
             if s:
-                yield i, s
+                yield i, s[:3000]  # longer than any sentence: the comparison below looks back from every camera name
 
 
 def _side(text: str, last: bool = False) -> str:
     """'sony', 'rival' or '' for the first (or last) camera or maker named in text; "so với X" names what is compared against, not the subject."""
-    found = [m.lastgroup for m in BRAND.finditer(text) if not (last and VERSUS.search(text[:m.start()]))]
+    found = [m.lastgroup for m in BRAND.finditer(text) if not (last and VERSUS.search(text[max(0, m.start() - 80):m.start()]))]
     return (found[-1 if last else 0] if found else "") or ""
 
 
@@ -74,7 +74,7 @@ def rivals(text) -> list[tuple]:
 
 
 # ---------------- megapixels against the knowledge notes ----------------
-MP = re.compile(r"(\d+(?:[.,]\d+)?)\s?(?:mp\b|megapixels?\b|trieu diem anh\b)")
+MP = re.compile(r"(?<!\d)(\d+(?:[.,]\d+)?)\s?(?:mp\b|megapixels?\b|trieu diem anh\b)")
 OTHER_SIZE = re.compile(r"aps-?c|\bcrop|super 35|cat (?:anh|khung|cup)|co [ms]\b|kinh ngam|man hinh|pixel shift|ghep")
 
 

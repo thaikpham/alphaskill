@@ -132,7 +132,7 @@ def citation_checker(text: str, check_links: bool = True) -> Dict:
     unverified = len(details) - len(checked)
 
     folded = fold(text)
-    has_specs = bool(re.search(r'\d+\s?mp|\d+\s*trieu', folded))
+    has_specs = bool(re.search(r'(?<!\d)\d+\s?mp|(?<!\d)\d+\s{0,9}trieu', folded))
     has_source_sentence = bool(re.search(r'nguon:|source:|theo sony|theo dpreview', folded))
 
     # Điểm nguồn: Tier 1 40, câu nguồn 20, từ 2 link 10; link sống 30 chỉ khi có link kiểm được

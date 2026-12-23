@@ -68,16 +68,10 @@ def target(data: Path) -> dict:
         return {"why": str(e)}
 
 
-@contextlib.contextmanager
 def _one_at_a_time(data: Path):
-    """Two sessions may end together. Best effort: no lock where fcntl is missing (Windows)."""
-    try:
-        import fcntl
-        with open(Path(_out(data, "rev-parse", "--absolute-git-dir")) / "sony-alpha-viet.lock", "w") as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
-            yield
-    except ImportError:
-        yield
+    """Two sessions may end together. Held during a push, so it is not the lock around the data files (paths.exclusive); that one is only
+    ever taken inside this one."""
+    return paths.locked(Path(_out(data, "rev-parse", "--absolute-git-dir")) / "sony-alpha-viet.lock", wait=180)
 
 
 def commit(data: Path, message: str, names: tuple | None = None) -> dict:
@@ -108,12 +102,17 @@ def _count(data: Path, spec: str) -> int:
 
 
 def _integrate(data: Path, t: dict, ref: str) -> dict:
-    """Bring `ref` into the current branch."""
+    """Bring `ref` into the current branch. No other session writes between saving our side and putting the merged files in place."""
     if not ref or not _count(data, f"HEAD..{ref}"):
         return {"pulled": 0}
-    commit(data, "Bộ nhớ dịch: lưu trước khi đồng bộ", MEMORY)
     if _git(data, "merge-base", "HEAD", ref, ok=(0, 1)).returncode and _out(data, "rev-parse", "--is-shallow-repository") == "true":
         _git(data, "fetch", "-q", "--unshallow", t["remote"], timeout=120)
+    with paths.exclusive(data):
+        return _merge_in(data, ref)
+
+
+def _merge_in(data: Path, ref: str) -> dict:
+    commit(data, "Bộ nhớ dịch: lưu trước khi đồng bộ", MEMORY)
     behind = _count(data, f"HEAD..{ref}")
     if not _count(data, f"{ref}..HEAD"):
         _git(data, "merge", "-q", "--ff-only", ref)
@@ -158,7 +157,7 @@ def pull(data: Path, lock=None) -> dict:
         ref = _fetch(data, t)
         with lock or contextlib.nullcontext(), _one_at_a_time(data):
             return {"ok": True, "enabled": True, **_integrate(data, t, ref)}
-    except (GitError, ValueError, KeyError) as e:
+    except (GitError, ValueError, KeyError, OSError) as e:
         return {"ok": False, "enabled": True, "why": str(e)}
 
 
@@ -182,7 +181,7 @@ def push(data: Path) -> dict:
                     return {"ok": True, "enabled": True, "pushed": n, "to": f"{t['remote']}/{t['remote_branch']}", **done}
                 if attempt == 2 or not any(x in r.stderr for x in ("fetch first", "non-fast-forward", "cannot lock ref")):
                     raise GitError(r.stderr.strip()[-400:])
-    except (GitError, ValueError, KeyError) as e:
+    except (GitError, ValueError, KeyError, OSError) as e:
         return {"ok": False, "enabled": True, "pushed": 0, "why": str(e), **done}
     return {"ok": False, "enabled": True, "pushed": 0}
 
@@ -198,7 +197,7 @@ def end(data: Path) -> dict:
         ref = f"refs/remotes/{t['remote']}/{t['remote_branch']}"
         if _git(data, "rev-parse", "-q", "--verify", ref, ok=()).returncode == 0 and not _count(data, f"{ref}..HEAD"):
             return {"ok": True, "enabled": True, "pushed": 0}
-    except GitError as e:
+    except (GitError, OSError) as e:
         return {"ok": False, "enabled": True, "why": str(e)}
     return push(data)
 
@@ -239,7 +238,7 @@ def save_and_push(data: Path, lock) -> dict:
         if status(data).get("not_pushed") == 0:
             return {"ok": True, "enabled": True, "pushed": 0}
         _fetch(data, t)
-    except GitError as e:
+    except (GitError, OSError) as e:
         return {"ok": False, "enabled": True, "why": str(e)}
     with lock:
         return push(data)

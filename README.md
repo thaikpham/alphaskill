@@ -80,7 +80,7 @@ Real Sony translation projects need Claude Code, Codex, Antigravity or Gemini CL
 
 - **Paste a link:** add `llms-blog.txt` for blog work or `llms-knowledge.txt` for trainer work. The AI gets text only: it cannot measure frames, open `.xls` files or remember corrections, and it marks unverified specs and prices `[cần xác minh]` instead of guessing.
 - **Custom GPT, Gem, Meta AI Studio:** paste `portable/system-prompt.md` into Instructions and upload `portable/knowledge/`. Per-platform steps: [portable/README.md](portable/README.md).
-- **Public API:** `https://api.alphacolorlab.com` is read-only, needs no account and serves `data-sample/`. `GET /v1` lists the version, data counts and the 28 read-only tools; call a tool with `GET /v1/lookup_term?text=Focus%20Area` or `POST /v1/check_translation` with `{"en": "Focus Area", "vi": "Vùng lấy nét"}`. MCP clients add `https://api.alphacolorlab.com/mcp`.
+- **Public API:** `https://api.alphacolorlab.com` is read-only, needs no account and serves `data-sample/`. `GET /v1` lists the version, data counts and the 28 read-only tools; call a tool with `GET /v1/lookup_term?text=Focus%20Area` or `POST /v1/check_translation` with `{"en": "Focus Area", "vi": "Vùng lấy nét"}`. MCP clients add `https://api.alphacolorlab.com/mcp`. Limits: 60,000 characters and 3,000 lines per post, 2,000 characters per other field, 100 `items` per batch, about 300 lookups or 50 audits of an ordinary post a minute per address (413 and 429 beyond that). The limits do not apply to an installed copy.
 - **ChatGPT, Gemini and Claude apps with your own memory:** `alphaskill serve --login https://your-host` runs the server on your machine behind a login, so the data stays there. Who can connect it today, and how: [portable/README.md](portable/README.md#ứng-dụng-web-và-điện-thoại-kèm-công-cụ).
 
 ## The `alphaskill` command
@@ -160,6 +160,8 @@ Blog teams get the same leverage: `blog_audit` scores a draft on all 40 checklis
 The two are split because translation memory and Sony documents come from Sony's own material and cannot be published. `alphaskill export` builds `data-sample/` from the private folder: it empties the translation memory and drops every Sony string ID (S-number).
 
 The data folder is picked in this order: `$SONY_VN_DATA`, then `"data"` in `~/.config/sony-alpha-viet/config.json`, then `~/.local/share/sony-alpha-viet/data` (created on first use; it holds only what you taught it, the rest is read from `data-sample/`). `alphaskill info` shows which one is in use. Without private data, glossary lookup and every check still work; translation memory and Sony document search start empty.
+
+Several sessions can save to one data folder at the same time. If a data file is damaged, the server keeps a copy as `<file>.broken-<time>`, restores what it can (from the good lines, or from the last good git commit) and tells you at the start of the session.
 
 ## Hard limits
 
