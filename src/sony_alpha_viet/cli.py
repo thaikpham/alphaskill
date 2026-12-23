@@ -56,6 +56,27 @@ def info(args):
     return 0
 
 
+def config(args):
+    """alphaskill config [voice|tools VALUE]: without arguments, what is in force and where it comes from."""
+    from . import paths, profile
+    if args and len(args) != 2:
+        print("dùng: alphaskill config [voice neutral|sony|auto] | [tools all|common|xls,colorlab,obsidian,docs|auto]", file=sys.stderr)
+        return 2
+    if args:
+        try:
+            profile.save(*args)
+        except ValueError as e:
+            print(f"alphaskill config: {e}", file=sys.stderr)
+            return 2
+    shown = profile.groups()
+    print(f"file:   {paths.CONFIG}\nvoice:  {profile.voice()}\ntools:  chung" + "".join(f" + {g}" for g in profile.GROUPS if g in shown))
+    if profile.hidden():
+        print("ẩn:     " + ", ".join(profile.hidden()) + "  (bật: alphaskill config tools all)")
+    if args:
+        print("Giọng viết đổi ngay; nhóm công cụ đổi từ phiên mở sau.")
+    return 0
+
+
 def agent(args):
     from . import llama_agent
     return _call("alphaskill agent", llama_agent.main, args)
@@ -155,6 +176,7 @@ COMMANDS = {
     "serve": (serve, "[--http] [--read-only] [--login URL] [--host H] [--port P]",
               "MCP server cho Claude Code, Codex, Antigravity; --http mở /mcp và /v1; --login cho ứng dụng web"),
     "info": (info, "", "thư mục dữ liệu đang dùng và số lượng thuật ngữ, quy tắc, bộ nhớ dịch, ghi chú"),
+    "config": (config, "[voice neutral|sony] | [tools all|common|xls,colorlab,obsidian,docs]", "giọng viết và nhóm công cụ đang dùng; đổi bằng cách thêm giá trị"),
     "agent": (agent, "[\"yêu cầu\"] [--model M] [--base-url URL] [--allow-write]",
               "agent Llama chạy trên máy (Ollama hoặc Llama API) dùng các tool MCP"),
     "review-pairs": (review_pairs, "FOLDER OUT.xlsx MAPPING.json",

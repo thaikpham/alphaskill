@@ -4,3 +4,4 @@
 !src/
 !data-sample/
 **/__pycache__
+!skills/

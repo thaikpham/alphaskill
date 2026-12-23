@@ -50,3 +50,12 @@ def test_first_instruction_line_works_alone():
     from sony_alpha_viet import server as srv
     assert "\n" not in srv.FIRST and len(srv.FIRST) <= 247
     assert all(w in srv.FIRST for w in ("Sony Alpha", "blog", "học viên", "skill sony-alpha-viet", 'get_guidelines(section="lessons")', "record_lesson"))
+
+
+def test_the_image_gets_every_folder_it_copies():
+    """.dockerignore leaves everything out except what it names: a COPY it does not name breaks the deploy on push to main."""
+    allowed = {l[1:].strip("/") for l in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines() if l.startswith("!")}
+    copied = {w.strip("./") for l in (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines()
+              if l.startswith("COPY ") and "--from" not in l for w in l.split()[1:-1]}
+    assert copied and copied <= allowed
+    assert all((ROOT / c).exists() for c in copied)

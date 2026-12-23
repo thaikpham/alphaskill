@@ -42,7 +42,7 @@ Nếu cần 4K 60p không crop, A7S III trong cùng hệ E-mount là giải phá
 Có. A7R V đạt 8,0 stop, còn A7 IV đạt 5,5 stop, theo chuẩn CIPA. Mức chống rung cao hơn giúp chụp cầm tay ở tốc độ màn trập chậm hơn, ví dụ trong nhà thờ, quán cà phê hay phố cổ Hội An buổi tối.
 
 ## Ưu điểm và nhược điểm của từng máy
-Triết lý cân bằng của Sony thể hiện ở chỗ mỗi máy có thế mạnh riêng, và điểm cần cân nhắc của máy này thường được bù bằng máy kia trong cùng hệ E-mount.
+Mỗi máy có thế mạnh riêng. Điểm yếu của máy này thường là điểm mạnh của máy kia.
 
 **Ưu điểm của Sony A7 IV**
 - Cảm biến khoảng 33 MP cho file gọn, dễ lưu trữ và xử lý khi làm nhiều buổi liên tiếp.
@@ -100,7 +100,7 @@ File RAW của A7R V có nhiều điểm ảnh hơn nên dung lượng lớn hơ
 ## Kết luận: Sony A7 IV hay A7R V?
 Phần lớn người làm dịch vụ như cưới, sự kiện, chân dung và video nên chọn A7 IV, rồi dành ngân sách cho ống kính tốt. A7R V đáng chọn khi độ phân giải thật sự mang lại giá trị cho công việc, như in ấn, phong cảnh, kiến trúc hay sản phẩm. Trước khi quyết định, bạn có thể đọc thêm [link nội bộ: hướng dẫn cài đặt AF cho chụp cưới] và [link nội bộ: chọn ống kính đầu tiên trong hệ E-mount].
 
-Chọn Sony không chỉ chọn máy, mà chọn hệ sinh thái E-mount nhỏ gọn, triết lý cân bằng, và hành trình tạo KANDO.
+Nếu vẫn phân vân, hãy mượn hoặc thuê cả hai máy cho một buổi chụp thật, rồi chọn máy cho bạn kết quả cần giao với ít công hậu kỳ hơn.
 
 ```html
 <script type="application/ld+json">

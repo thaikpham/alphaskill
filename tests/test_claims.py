@@ -80,7 +80,7 @@ def test_performance_figure_needs_a_source(s, bad):
     ("Hãy chọn theo việc bạn làm nhiều nhất", "Canon R6 II là lựa chọn tốt hơn A7 IV. Hãy chọn theo việc bạn làm nhiều nhất", 39),
     ("Hãy chọn theo việc bạn làm nhiều nhất", "Thợ cưới ở HCM kể: máy rất tốt. Hãy chọn theo việc bạn làm nhiều nhất", 25),
     ("Hãy chọn theo việc bạn làm nhiều nhất", "Eye AF chính xác 94%. Hãy chọn theo việc bạn làm nhiều nhất", 16)])
-def test_the_perfect_example_no_longer_passes_when_spoiled(old, new, criterion):
+def test_the_perfect_example_no_longer_passes_when_spoiled(sony_voice, old, new, criterion):
     from pathlib import Path
     text = (Path(__file__).parents[1] / "skills/sony-alpha-viet/examples/example-blog-post.md").read_text(encoding="utf-8")
     assert old in text and blog_audit(text, today="2026-11-11")["verdict"] == "Đạt"

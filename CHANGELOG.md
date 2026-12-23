@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.0 — 2026-12-23
+- Giọng viết nay là một thiết lập. Mặc định là **trung lập**: nêu cả điểm yếu, so sánh các hãng bằng dữ kiện, không kết bài bằng khẩu hiệu. Giọng thương hiệu Sony vẫn còn: `"voice": "sony"` trong `~/.config/sony-alpha-viet/config.json`.
+  - Máy đang dùng bộ dữ liệu riêng đầy đủ (alphaskill-data) giữ nguyên giọng Sony và mọi công cụ, không cần làm gì.
+  - API công khai và các file `llms-*.txt`, `portable/` dùng giọng trung lập.
+- `blog_audit` chặn mức Đạt khi có "số 1", "tốt nhất thị trường", "duy nhất" mà không có nguồn trong câu, ở cả hai giọng.
+- Nhẹ hơn cho người mới: chỉ hiện 35 công cụ; nhóm file `.xls` của Sony, ColorLab, Obsidian, tài liệu Sony bật bằng `"tools"`. Chữ mà AI phải đọc trước khi dịch menu giảm từ khoảng 63.000 xuống 16.500 ký tự, mô tả công cụ từ 29.000 xuống 17.600.
+- Hướng dẫn cho bộ file `.xls` và Obsidian tách thành file riêng; kiểm tra chéo 4 persona chỉ còn bắt buộc với bản gửi Sony.
+- Lệnh mới `alphaskill config`.
+
 ## 1.14.0 — 2026-12-23
 - `check_translation` bắt thêm bản dịch đọc xuôi nhưng sai nghĩa: sai số ("2.0 sec" → "20 giây"), mất hoặc thừa phủ định, nghĩa trái ngược ("Enable" → "Tắt"), không có dấu tiếng Việt, còn nguyên tiếng Anh. Nhãn trùng một thuật ngữ mà dịch khác thì có cảnh báo kèm bản dịch trong bảng.
   - Đo trên 19.500 chuỗi giao diện do người dịch: 0,2–0,5% bị báo lỗi, phần lớn là danh sách từ khóa tìm kiếm và câu số ít thay "1" bằng biến; số còn lại đa phần là bản dịch sai thật. Bản dịch bạn đã duyệt không bị hỏi lại.

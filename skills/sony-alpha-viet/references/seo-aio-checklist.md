@@ -1,14 +1,14 @@
-# Checklist SEO + AIO + Brand Voice (40 tiêu chí) — Sony Alpha Việt v1.2.0
+# Checklist SEO + AIO + giọng viết (40 tiêu chí)
 
 > Dùng để tự audit sau khi viết blog/tài liệu, hoặc audit bài người dùng gửi.
 > Điểm = số mục Đạt / tổng số mục áp dụng. Mục "Cần người duyệt" và "Không áp dụng" không tính vào mẫu số.
-> Công cụ chính: `blog_audit` chạy một lượt, gồm `seo_audit` và `aio_audit`. Gọi riêng được: `citation_checker` (nguồn link Tier 1), `freshness_check` (độ mới so với tháng hiện tại), `brand_voice_checker` (5 tiêu chí bảo vệ Sony).
+> Công cụ chính: `blog_audit` chạy một lượt, gồm `seo_audit` và `aio_audit`. Gọi riêng được: `citation_checker` (nguồn link Tier 1), `freshness_check` (độ mới so với tháng hiện tại), `brand_voice_checker` (5 tiêu chí giọng viết).
 
 **Bands điểm `blog_audit`** (ghi một lần tại đây, các tài liệu khác trỏ về đây):
 - ≥ 80: **Đạt**
 - 60–79: **Cần sửa**
 - < 60: **Thấp**
-- Nếu mục bắt buộc 1, 11, 14, 15, 17 hoặc 39 không đạt, hoặc máy bắt được số liệu hiệu quả không nguồn (16), lời kể vô danh (25), thì không được xếp Đạt, dù điểm đủ (bị hạ xuống Cần sửa).
+- Nếu mục bắt buộc 1, 11, 14, 15, 17 (thêm 39 khi dùng giọng thương hiệu Sony) không đạt, hoặc máy bắt được số liệu hiệu quả hay chữ "nhất", "số 1" không nguồn (16), lời kể vô danh (25), thì không được xếp Đạt, dù điểm đủ (bị hạ xuống Cần sửa).
 
 ---
 
@@ -62,8 +62,18 @@
 
 ---
 
-## Nhóm 4: Brand Voice — Bảo vệ Sony & Triết lý Tiên phong (Tiêu chí 36–40)
+## Nhóm 4: Giọng viết (Tiêu chí 36–40)
 
+Năm mục này theo giọng đang dùng (`get_guidelines(section="voice")`; đổi bằng `"voice"` trong `~/.config/sony-alpha-viet/config.json`).
+
+**Giọng trung lập (mặc định):**
+- [ ] **36. Nêu cả điểm cần cân nhắc:** ít nhất một hạn chế thật, kèm cách xử lý nếu có.
+- [ ] **37. Nói rõ hợp với ai:** hợp với ai, ai không cần.
+- [ ] **38. So sánh giữa các hãng có căn cứ:** câu xếp hãng này trên hãng kia có số liệu hoặc nguồn. Máy tìm câu, người duyệt.
+- [ ] **39. Không nói quá:** không "siêu phẩm", "đỉnh cao", "hoàn hảo", "không thể bỏ lỡ".
+- [ ] **40. Kết bài giúp người đọc quyết định:** chọn gì trong trường hợp nào, hoặc bước tiếp theo; không kết bằng khẩu hiệu.
+
+**Giọng thương hiệu Sony** (mục 39 là bắt buộc; chi tiết: `sony-core-principles.md`):
 - [ ] **36. Sensor Sony số 1 thế giới:** Nhắc đến cảm biến Exmor do Sony tự phát triển — nhà sản xuất cảm biến hình ảnh số 1 toàn cầu (hơn 50% thị phần doanh thu; nêu số thì kèm năm và nguồn).
 - [ ] **37. Hệ sinh thái ngàm E nhỏ gọn:** Nhấn mạnh ngàm E (E-mount) nhỏ gọn, khoảng cách buồng tối 18mm, hơn 200 lựa chọn ống kính chính hãng và bên thứ ba, 1 ngàm duy nhất cho mọi thân máy từ A7C đến FX6.
 - [ ] **38. Triết lý KANDO & Cân bằng:** Nhắc đến triết lý KANDO (cảm xúc lay động, khoảnh khắc tim đập nhanh) và triết lý cân bằng (Balanced Experience — ví dụ 33MP là điểm ngọt hoàn hảo giữa tốc độ và chi tiết).

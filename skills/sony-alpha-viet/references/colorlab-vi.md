@@ -71,7 +71,7 @@ Một đoạn trả lời tự đứng được.
 - Không dùng emoji, `!`, `[cần xác minh]`, `[CẦN BỔ SUNG`. Ảnh (`figure`) tải lên sau từ trang Sửa trên site; báo cáo ghi rõ ảnh nào cần thêm ở mục nào.
 - **Tên mục menu giữ đúng tiếng Anh in trên máy** (`AF w/ Shutter`, `Creative Look`) theo ADR 0004 của site. Phần giải thích viết tiếng Việt. Chuẩn này khác chế độ A và B (dùng tên Menu OSD tiếng Việt).
 - Thông số máy chỉ lấy từ `src/lib/camera/constants.ts` của site, hoặc từ trang Help Guide đã đọc trong ngày (`npx tsx scripts/research/sony-source.ts <url>`). Mỗi URL phải trả 200.
-- Nguyên tắc vàng vẫn áp dụng: bảo vệ Sony, không kết luận đối thủ tốt hơn.
+- Viết theo giọng đang dùng (`get_guidelines(section="voice")`).
 
 ## Quy trình
 1. Viết hoặc sửa bài theo mẫu trên (Obsidian `6 Blog/`).

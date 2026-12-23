@@ -1,4 +1,4 @@
-# Sony Alpha Việt: đào tạo và kiến thức nền (v1.14.0)
+# Sony Alpha Việt: đào tạo và kiến thức nền (v1.15.0)
 
 > Vai trò trainer và kiến thức nền để trả lời học viên và soạn giáo án.
 
@@ -6,7 +6,7 @@
 
 Bộ file cùng phiên bản:
 - [llms-full.txt](https://raw.githubusercontent.com/thaikpham/alphaskill/main/llms-full.txt): lõi: vai trò, quy tắc dịch menu và tài liệu, bảng thuật ngữ, ví dụ dịch. Đọc trước
-- [llms-blog.txt](https://raw.githubusercontent.com/thaikpham/alphaskill/main/llms-blog.txt): thêm cho viết blog SEO/AIO: bảo vệ Sony, checklist, khung bài, FAQ schema
+- [llms-blog.txt](https://raw.githubusercontent.com/thaikpham/alphaskill/main/llms-blog.txt): thêm cho viết blog SEO/AIO: giọng viết, checklist, khung bài, FAQ schema
 
 File này sinh tự động từ `skills/sony-alpha-viet/`, `data-sample/` và `portable/system-prompt.md` bởi `scripts/build_portable.py`. Không sửa tay.
 

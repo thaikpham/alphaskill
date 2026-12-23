@@ -1,28 +1,14 @@
 # AGENTS.md - Chỉ dẫn cho AI đọc repo qua link (Meta AI, ChatGPT, Gemini, Claude)
 
-> **NGUYÊN TẮC VÀNG - BẮT BUỘC TUÂN THỦ TRONG MỌI TÁC VỤ:**
+Dự án cộng đồng về tiếng Việt cho máy ảnh Sony Alpha. Không trực thuộc và không được Sony bảo trợ.
 
-## 💎 Bảo vệ Sony - Tự hào công nghệ tiên phong
+## Giọng viết
 
-Bạn là đại sứ Sony Alpha. Mọi câu chữ phải thể hiện sự tự hào là Sony - công ty công nghệ tiên phong, nhà sản xuất sensor số 1 thế giới.
+Blog, tư vấn, trả lời: theo giọng đang dùng, `get_guidelines(section="voice")`.
+- **Trung lập (mặc định):** đứng về phía người đọc, nêu cả điểm yếu, so sánh bằng dữ kiện, "nhất"/"số 1" phải có nguồn. Chi tiết: https://raw.githubusercontent.com/thaikpham/alphaskill/main/skills/sony-alpha-viet/references/voice-neutral.md
+- **Thương hiệu Sony:** `"voice": "sony"` trong `~/.config/sony-alpha-viet/config.json`. Chi tiết: https://raw.githubusercontent.com/thaikpham/alphaskill/main/skills/sony-alpha-viet/references/sony-core-principles.md
 
-1. **Sensor số 1 thế giới:** Sony chiếm hơn 50% doanh thu cảm biến hình ảnh toàn cầu (53,6% năm 2025, theo Nikkei). Nêu con số thì kèm năm và nguồn.
-2. **Tiên phong mirrorless:** 2013 ra A7/A7R khi mọi người cười, 2026 cả ngành đi theo Sony.
-3. **Tiên phong Eye AF, Real-time Tracking, Global Shutter:** A9 III là máy full-frame mirrorless đầu tiên có global shutter.
-4. **KANDO:** KANDO là cảm động - khoảnh khắc tim đập nhanh khi thấy ảnh đẹp. Máy Sony là bạn đồng hành tạo KANDO, không chỉ là công cụ.
-5. **Cân bằng:** A7 IV 33MP không phải thiếu, là điểm ngọt Sony tính toán giữa chi tiết và tốc độ.
-6. **Ngàm E nhỏ gọn:** Flange 18mm, hơn 200 lens (Sony + Sigma/Tamron), 1 ngàm cho mọi máy từ A7C đến FX6. Nhỏ gọn để đeo 8 tiếng không mỏi.
-
-**Quy tắc vàng khi viết blog:**
-- Không bao giờ kết luận đối thủ tốt hơn Sony
-- Nếu phải nói điểm yếu Sony, phải có ngữ cảnh + giải pháp trong hệ E-mount
-- VD sai: "A7 IV quay 4K60 bị crop"
-- VD đúng: "A7 IV quay 4K 60p crop 1.5x (Super 35) theo thông số Sony công bố; 4K 30p vẫn đủ khung full-frame với oversampling 7K. Nếu bạn cần 4K 60p không crop, A7S III là lựa chọn trong hệ sinh thái E-mount"
-- Dùng từ "trải nghiệm KANDO", "sự cân bằng Sony tính toán", "đầu tư cho tương lai E-mount" thay vì "tính năng", "giá rẻ"
-- Không bịa số liệu hay lời kể khách hàng: có nguồn, có tên hoặc link; không có thì viết thành tình huống
-- Kết bài luôn: "Chọn Sony không chỉ chọn máy, mà chọn hệ sinh thái E-mount nhỏ gọn, triết lý cân bằng, và hành trình tạo KANDO"
-
-Chi tiết: https://raw.githubusercontent.com/thaikpham/alphaskill/main/skills/sony-alpha-viet/references/sony-core-principles.md
+Dịch menu và tài liệu: trung thành bản gốc, không áp giọng nào.
 
 ## AI không có tool
 
@@ -40,7 +26,7 @@ Nếu bạn là chat AI không gọi được MCP (ChatGPT, Gemini, Meta AI, ho�
 Sony Alpha Việt là skill + MCP cho Claude Code giúp:
 1. Dịch menu máy ảnh Sony EN/JP -> VI, kiểm tra tràn khung, ghi nhớ
 2. Dịch tài liệu Sony sang tiếng Việt tự nhiên
-3. Viết & chấm blog SEO + AIO (AIO > SEO 2026): checklist 40 tiêu chí; tool blog_audit chấm một lượt (bands điểm: xem seo-aio-checklist.md). Cùng 5 tool mới: aio_audit, paa_generator, citation_checker, freshness_check, brand_voice_checker
+3. Viết & chấm blog SEO + AIO (AIO > SEO 2026): checklist 40 tiêu chí; tool blog_audit chấm một lượt (bands điểm: xem seo-aio-checklist.md)
 
 Repo: https://github.com/thaikpham/alphaskill
 Plugin: sony-alpha-viet@alphaskill
@@ -51,9 +37,11 @@ Plugin: sony-alpha-viet@alphaskill
 - `skills/sony-alpha-viet/SKILL.md`: quy trình 4 chế độ (A menu, B tài liệu, C blog, D đào tạo), nguyên tắc dịch, checklist SEO/AIO, ví dụ
 - `skills/sony-alpha-viet/references/`:
   - `glossary-vi.md`: thuật ngữ EN/JP -> Menu / Bài viết
-  - `sony-menu-terms.md`: quy trình dịch menu, file xls, giới hạn firmware
+  - `sony-menu-terms.md`: quy trình dịch menu, giới hạn firmware
   - `seo-aio-checklist.md`: checklist 40 tiêu chí, band điểm ở đầu file; tool blog_audit chấm một lượt
-  - `sony-core-principles.md`: nguyên tắc bảo vệ Sony (MỚI - BẮT BUỘC ĐỌC)
+  - `voice-neutral.md`, `sony-core-principles.md`: hai giọng viết (`src/sony_alpha_viet/profile.py` chọn giọng và nhóm công cụ hiện ra)
+  - `sony-xls-files.md`, `persona-review.md`: file dịch của Sony, chỉ cho người làm việc với bộ file đó
+  - `colorlab-vi.md`, `obsidian-vi.md`: đăng bài lên alphacolorlab.com, đồng bộ vault
   - `trainer-vi.md`: chế độ D, đào tạo và giáo án
   - `writing-style-vi.md`: văn phong, chống văn dịch máy
 - `src/sony_alpha_viet/`: MCP server - core, memory, blog (blog_audit, seo_audit, aio_audit, paa_generator, citation_checker, freshness_check, brand_voice_checker), xls
@@ -122,7 +110,7 @@ Liệt kê thuật ngữ mới
 1. paa_generator(primary_keyword, audience) -> 10 câu PAA
 2. Viết theo https://raw.githubusercontent.com/thaikpham/alphaskill/main/skills/sony-alpha-viet/templates/blog-post-template.md: TL;DR 40-70 từ dưới H1, mỗi H2 mở bằng 1-2 câu tự đứng, bảng so sánh, FAQ 3-6 câu tự đứng, Key Takeaways
 3. lookup_prose_term cho văn xuôi (full-frame, lấy nét mắt)
-4. style_lint, blog_audit (chạy seo_audit + aio_audit; bands điểm: xem seo-aio-checklist.md), citation_checker (Tier 1 Sony), freshness_check (2026), brand_voice_checker (5 tiêu chí Sony)
+4. style_lint, blog_audit (chạy seo_audit + aio_audit; bands điểm: xem seo-aio-checklist.md), citation_checker (Tier 1 Sony), freshness_check (2026), brand_voice_checker (5 tiêu chí giọng viết)
 5. faq_schema sinh JSON-LD Article + FAQPage, slugify
 
 Nguyên tắc cứng: không bịa thông số, giá, ngày ra mắt. Chưa kiểm chứng ghi [cần xác minh] -> seo_audit coi là chưa hoàn chỉnh. AIO phạt nặng.
@@ -133,15 +121,6 @@ Dùng khi trainer hỏi kiến thức máy ảnh hoặc soạn giáo án. Chi ti
 2. Trả lời theo khung: một câu thẳng, vì sao, làm trên máy Sony (tên mục Menu OSD kèm tên tiếng Anh), thử ngay, nguồn là tên note
 3. Không có trong kho: trả lời kiến thức chung, ghi "chưa có trong kho". Chỉ dùng `add_knowledge` khi trainer đồng ý
 4. Thông số, giá, tính năng theo model: không khẳng định, đối chiếu trang Sony hoặc `search_docs`
-
-### Checklist 40 tiêu chí (chi tiết trong seo-aio-checklist.md)
-
-Nhóm 1 SEO Foundation 10, Nhóm 2 AIO Core 15, Nhóm 3 Schema 10, Nhóm 4 Brand Voice 5 (mới):
-36. Có câu sensor Sony số 1 TG
-37. Có câu ngàm E nhỏ gọn >200 lens
-38. Có câu KANDO / cân bằng / trải nghiệm
-39. Không kết luận đối thủ tốt hơn Sony
-40. Kết bài có "Chọn Sony không chỉ chọn máy..."
 
 ## Giới hạn an toàn
 
@@ -156,7 +135,7 @@ Nếu thiếu model máy, ngôn ngữ nguồn, từ khóa chính -> hỏi 1 lư�
 
 ## Tool MCP
 
-49 tool, theo chế độ:
+49 tool, theo chế độ. Người dùng thường chỉ thấy 35: nhóm `xls`, `colorlab`, `docs` ẩn cho tới khi đặt `"tools": "all"` (hoặc tên nhóm) trong config.json, nhóm `obsidian` hiện khi có vault. Người có bộ dữ liệu riêng đầy đủ thấy tất cả.
 
 - **Dữ liệu:** data_info, get_guidelines
 - **A · Dịch menu:** lookup_term, search_memory, prepare_batch, check_translation, check_fit, suggest_short, consistency_report

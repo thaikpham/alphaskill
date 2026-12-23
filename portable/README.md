@@ -4,10 +4,10 @@ Gói này giúp các trợ lý AI khác làm việc theo cùng quy tắc với s
 
 | File | Dùng làm |
 |---|---|
-| `system-prompt.md` | Hướng dẫn hệ thống (khoảng 6.700 ký tự, dưới giới hạn 8.000 của Custom GPT) |
+| `system-prompt.md` | Hướng dẫn hệ thống (khoảng 5.700 ký tự, dưới giới hạn 8.000 của Custom GPT) |
 | `knowledge/` | 12 file kiến thức: glossary, bảng thuật ngữ đầy đủ (`glossary-full.md`), quy trình menu, checklist SEO/AIO, văn phong, mẫu bài, mẫu Schema, bài mẫu |
 | `../llms-full.txt` | Lõi (khoảng 90 KB): vai trò, quy tắc dịch menu và tài liệu, bảng thuật ngữ, ví dụ dịch. Dùng khi AI chỉ nhận được một link hoặc một file |
-| `../llms-blog.txt` | Thêm cho viết blog: bảo vệ Sony, checklist 40 tiêu chí, khung bài, FAQ schema, quy tắc đăng ColorLab |
+| `../llms-blog.txt` | Thêm cho viết blog: giọng viết, checklist 40 tiêu chí, khung bài, FAQ schema |
 | `../llms-knowledge.txt` | Thêm cho đào tạo và giáo án: vai trò trainer, kiến thức nền |
 
 `knowledge/` và các file `../llms-*.txt` được sinh tự động từ `skills/sony-alpha-viet/`. Sau khi sửa skill, chạy lại:
@@ -29,7 +29,7 @@ uv run python scripts/build_portable.py
 | Meta AI (dán prompt) | ✅ bản đầy đủ, chỉ trong một chat | ❌ | ❌ |
 
 Không có MCP, trợ lý vẫn dịch và viết theo quy tắc, nhưng **không** có:
-- bộ nhớ hàng nghìn chuỗi đã duyệt;
+- bộ nhớ những bản bạn đã duyệt;
 - đo độ rộng chữ trên màn hình máy;
 - tự học từ lần sửa;
 - đọc/ghi file `.xls` của Sony;

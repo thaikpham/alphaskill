@@ -44,12 +44,12 @@ def load() -> list[dict]:
 
 def _doubt(store, mode: str, after: str) -> str:
     """Why this lesson must wait for the user even though they made the correction; empty when it can be used."""
-    from . import blog
+    from . import blog, profile
     banned = [(b["pattern"], b.get("why", "")) for b in store.rules.get("banned", [])] if mode == "menu" else blog.BANNED_PROSE
     for pattern, why in banned:
         if re.search(pattern, after, re.I):
             return f"dùng từ đang bị cấm: {why or pattern}"
-    if mode == "blog" and any(f["criterion"] == 39 and not f["pass"] for f in blog.brand_voice_checker(after)["items"]):
+    if mode == "blog" and profile.voice() == "sony" and any(f["criterion"] == 39 and not f["pass"] for f in blog.brand_voice_checker(after)["items"]):
         return "trái tiêu chí 39 (không kết luận đối thủ tốt hơn Sony)"
     return ""
 
