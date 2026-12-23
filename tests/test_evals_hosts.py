@@ -83,7 +83,7 @@ def test_the_run_without_gets_nothing_of_ours(ai, cli, ev, learned, tmp_path, mo
     if ai == "gpt":
         assert "required" in sides["with"] and "record_lesson" not in sides["with"] and "lookup_term" in sides["with"]
         assert all("--ignore-user-config" in s and "read-only" in s for s in sides.values())
-        assert Path(a["home"]).resolve() == Path(a["cwd"]).resolve() and a["codex_home"] == str(tmp_path / "signed-in")  # signed in, yet ~/.config with the real data is out of sight
+        assert os.path.realpath(a["home"]) == os.path.realpath(a["cwd"]) and a["codex_home"] == str(tmp_path / "signed-in")  # signed in, yet ~/.config with the real data is out of sight
     else:
         assert all("-e none" in s for s in sides.values())
     assert not (learned.DATA / "evals.jsonl").exists()  # a part of the suite is not a result
