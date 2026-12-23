@@ -327,7 +327,7 @@ def test_colorlab_write_pack_restore_on_gate_failure(tmp_path, monkeypatch):
     
     packs_dir = tmp_path / "src" / "lib" / "lab" / "packs"
     packs_dir.mkdir(parents=True)
-    (packs_dir / "index.ts").write_text("import type { Article } from '../types'\n\nexport const PACKS = {}\n")
+    (packs_dir / "index.ts").write_text("import type { Article } from '../types'\n\nexport const PACKS = {}\n", encoding="utf-8")
     
     def mock_run(*args, **kwargs):
         class Result:

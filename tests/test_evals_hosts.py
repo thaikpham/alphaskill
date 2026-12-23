@@ -48,7 +48,7 @@ def cli(ai, tmp_path, monkeypatch):
         f = tmp_path / eh.COMMAND[ai]
         f.write_text(FAKE.format(python=sys.executable, here=str(tmp_path), special=special), encoding="utf-8")
         f.chmod(0o755)
-        return lambda: [json.loads(x) for x in (tmp_path / "calls").read_text().splitlines()]
+        return lambda: [json.loads(x) for x in (tmp_path / "calls").read_text(encoding="utf-8").splitlines()]
     return make
 
 
@@ -74,7 +74,7 @@ def test_both_sides_are_graded_and_one_row_is_kept(ai, cli, ev, learned):  # noq
 def test_the_run_without_gets_nothing_of_ours(ai, cli, ev, learned, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "signed-in"))
     (tmp_path / "signed-in").mkdir()
-    (tmp_path / "signed-in/auth.json").write_text("{}")
+    (tmp_path / "signed-in/auth.json").write_text("{}", encoding="utf-8")
     calls = cli()
     ev.run_other(learned.store, ai, "", 1, 24, 0, 1, 100, case="menu-*")
     a, b = [c for c in calls() if "--version" not in c["args"]]
@@ -83,7 +83,7 @@ def test_the_run_without_gets_nothing_of_ours(ai, cli, ev, learned, tmp_path, mo
     if ai == "gpt":
         assert "required" in sides["with"] and "record_lesson" not in sides["with"] and "lookup_term" in sides["with"]
         assert all("--ignore-user-config" in s and "read-only" in s for s in sides.values())
-        assert a["home"] == a["cwd"] and a["codex_home"] == str(tmp_path / "signed-in")  # signed in, yet ~/.config with the real data is out of sight
+        assert os.path.realpath(a["home"]) == os.path.realpath(a["cwd"]) and a["codex_home"] == str(tmp_path / "signed-in")  # signed in, yet ~/.config with the real data is out of sight
     else:
         assert all("-e none" in s for s in sides.values())
     assert not (learned.DATA / "evals.jsonl").exists()  # a part of the suite is not a result

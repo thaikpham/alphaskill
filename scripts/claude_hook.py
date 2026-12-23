@@ -17,11 +17,12 @@ PUBLIC = ("data-sample/", "portable/")
 
 
 def git(*args):
-    r = subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r.stdout.splitlines() if r.returncode == 0 else []
 
 
-ev = json.loads(sys.stdin.read().strip() or "{}")
+sys.stdout.reconfigure(encoding="utf-8")
+ev = json.loads(sys.stdin.buffer.read().decode("utf-8").strip() or "{}")
 inp = ev.get("tool_input") or {}
 if ev.get("hook_event_name") == "PreToolUse":
     if re.search(r"\bgit\b.*\b(commit|push)\b", inp.get("command", "")):
@@ -33,7 +34,7 @@ if ev.get("hook_event_name") == "PreToolUse":
                   + "\nCommit them in data/ (the submodule) instead, or add them to .gitignore.", file=sys.stderr)
             sys.exit(2)
 elif "/skills/sony-alpha-viet/" in inp.get("file_path", ""):
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/build_portable.py")], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/build_portable.py")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         print(r.stdout + r.stderr, file=sys.stderr)
         sys.exit(2)

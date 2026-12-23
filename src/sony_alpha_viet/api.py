@@ -115,11 +115,11 @@ async def _alive(limit: float) -> None:
 def run(app, host: str, port: int, watch: bool = False, limit: float = 30) -> None:
     import uvicorn
 
-    async def serve():
+    async def serve():  # no access log: the address of a GET holds the text somebody sent (PRIVACY.md)
         async with anyio.create_task_group() as tg:
             if watch:
                 tg.start_soon(_alive, limit)
-            await uvicorn.Server(uvicorn.Config(app, host=host, port=port)).serve()
+            await uvicorn.Server(uvicorn.Config(app, host=host, port=port, access_log=False)).serve()
             tg.cancel_scope.cancel()
     try:
         anyio.run(serve)

@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.16.0 — 2026-12-23
+- Chạy tốt trên Windows và macOS. CI nay kiểm cả ba hệ điều hành.
+  - `alphaskill info` và các lệnh khác không còn dừng vì chữ Việt trên cửa sổ dòng lệnh của Windows.
+  - Phần tự học chạy bằng `uv` thay cho `python3`, thứ mà phần lớn máy Windows không có. **Codex sẽ hỏi lại "Hooks need review" một lần:** chọn Trust all and continue.
+- Đo độ rộng chữ cho cùng kết quả trên mọi máy. Trước đây máy Mac đời mới và API công khai thiếu font nên chỉ ước lượng, có dòng lệch tới 25%. Không còn cần thư viện Pillow.
+- Mỗi phiên bản được phát hành thành GitHub Release sau khi CI đạt, nên có thể quay lại bản cũ. Gemini CLI luôn cài bản phát hành mới nhất: trước đây người mới nhận bản 1.3.1.
+- Hai phiên mở cùng lúc ngay lần cài đầu tiên không còn dùng hai khóa khác nhau.
+- API công khai không còn ghi địa chỉ từng yêu cầu vào nhật ký, vì địa chỉ đó chứa chữ người dùng gửi.
+- Thêm [hướng dẫn tiếng Việt cho người mới](docs/bat-dau.md), [quyền riêng tư](PRIVACY.md), [bảo mật](SECURITY.md), phiếu phản hồi và kế hoạch thử với 10–20 người.
+- `data_info` cho biết phiên bản đang chạy.
+
+## 1.15.0 — 2026-12-23
+- Giọng viết nay là một thiết lập. Mặc định là **trung lập**: nêu cả điểm yếu, so sánh các hãng bằng dữ kiện, không kết bài bằng khẩu hiệu. Giọng thương hiệu Sony vẫn còn: `"voice": "sony"` trong `~/.config/sony-alpha-viet/config.json`.
+  - Máy đang dùng bộ dữ liệu riêng đầy đủ (alphaskill-data) giữ nguyên giọng Sony và mọi công cụ, không cần làm gì.
+  - API công khai và các file `llms-*.txt`, `portable/` dùng giọng trung lập.
+- `blog_audit` chặn mức Đạt khi có "số 1", "tốt nhất thị trường", "duy nhất" mà không có nguồn trong câu, ở cả hai giọng.
+- Nhẹ hơn cho người mới: chỉ hiện 35 công cụ; nhóm file `.xls` của Sony, ColorLab, Obsidian, tài liệu Sony bật bằng `"tools"`. Chữ mà AI phải đọc trước khi dịch menu giảm từ khoảng 63.000 xuống 16.500 ký tự, mô tả công cụ từ 29.000 xuống 17.600.
+- Hướng dẫn cho bộ file `.xls` và Obsidian tách thành file riêng; kiểm tra chéo 4 persona chỉ còn bắt buộc với bản gửi Sony.
+- Lệnh mới `alphaskill config`.
+
+## 1.14.0 — 2026-12-23
+- `check_translation` bắt thêm bản dịch đọc xuôi nhưng sai nghĩa: sai số ("2.0 sec" → "20 giây"), mất hoặc thừa phủ định, nghĩa trái ngược ("Enable" → "Tắt"), không có dấu tiếng Việt, còn nguyên tiếng Anh. Nhãn trùng một thuật ngữ mà dịch khác thì có cảnh báo kèm bản dịch trong bảng.
+  - Đo trên 19.500 chuỗi giao diện do người dịch: 0,2–0,5% bị báo lỗi, phần lớn là danh sách từ khóa tìm kiếm và câu số ít thay "1" bằng biến; số còn lại đa phần là bản dịch sai thật. Bản dịch bạn đã duyệt không bị hỏi lại.
+  - Máy chỉ bắt được lỗi rõ. `ok` không thay cho việc đọc lại câu gốc.
+- Kho kiến thức báo rõ khi không có câu trả lời: "chụp trăng" không còn khớp với "cân bằng trắng", "A7 V" không còn khớp với "A7". Trên 50 câu hỏi để riêng: nhận ra 20/25 câu kho chưa trả lời được (trước là 9), không báo nhầm câu nào đã có. API công khai cũng báo.
+
 ## 1.13.0 — 2026-12-23
 - Không mất bản dịch khi mở nhiều phiên: mỗi lần ghi đều khóa thư mục dữ liệu và đọc lại phần phiên khác vừa ghi. Khóa đồng bộ nay chạy cả trên Windows.
 - File dữ liệu hỏng không còn làm máy chủ không khởi động được: giữ bản hỏng ở `<tên file>.broken-<giờ>`, bỏ đúng những dòng hỏng, lấy lại file JSON từ lần commit tốt gần nhất, và báo ngay đầu phiên.

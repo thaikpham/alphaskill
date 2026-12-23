@@ -56,7 +56,7 @@ def _fake_site(tmp_path, packs="{}"):
     d = tmp_path / "src/lib/lab/packs"
     d.mkdir(parents=True)
     (d / "index.ts").write_text("import type { Article } from '../types'\n\n"
-                                f"export const PACKS: Readonly<Record<string, readonly Article[]>> = {packs}\n")
+                                f"export const PACKS: Readonly<Record<string, readonly Article[]>> = {packs}\n", encoding="utf-8")
     return d
 
 
@@ -65,17 +65,17 @@ def test_write_pack_registers(tmp_path):
     a = md_to_article((FIX / "colorlab-post.md").read_text(encoding="utf-8"))
     r = write_pack([a], str(tmp_path), "trainer-af", check_gate=False)
     assert r["ok"], r
-    idx = (d / "index.ts").read_text()
+    idx = (d / "index.ts").read_text(encoding="utf-8")
     assert "import { trainerAf } from './trainer-af'" in idx and "{ 'trainer-af': trainerAf }" in idx
-    assert '"id": "lay-net-bang-ngon-tay-cai"' in (d / "trainer-af.ts").read_text()
+    assert '"id": "lay-net-bang-ngon-tay-cai"' in (d / "trainer-af.ts").read_text(encoding="utf-8")
     assert write_pack([a], str(tmp_path), "trainer-af", check_gate=False)["problems"][0].startswith("packExists")
     assert write_pack([a], str(tmp_path), "trainer-af", overwrite=True, check_gate=False)["ok"]
-    assert (d / "index.ts").read_text().count("'trainer-af': trainerAf") == 1
+    assert (d / "index.ts").read_text(encoding="utf-8").count("'trainer-af': trainerAf") == 1
 
 
 def test_write_pack_appends_and_refuses(tmp_path):
     d = _fake_site(tmp_path, "{\n  'old': old,\n}")
     assert write_pack([SITE[0]], str(tmp_path), "new-pack", check_gate=False)["ok"]
-    assert "{\n  'new-pack': newPack,\n  'old': old," in (d / "index.ts").read_text()
+    assert "{\n  'new-pack': newPack,\n  'old': old," in (d / "index.ts").read_text(encoding="utf-8")
     assert write_pack([], str(tmp_path), "Bad_Name", check_gate=False)["problems"] == ["packName"]
     assert not write_pack([], str(tmp_path / "nope"), "x", check_gate=False)["ok"]

@@ -54,12 +54,12 @@ def vni_to_unicode(text: str) -> str:
 
 # ---------------- extraction ----------------
 def _pdf_pages(path: Path) -> list[str]:
-    info = subprocess.run(["pdfinfo", str(path)], capture_output=True, text=True, timeout=10).stdout
+    info = subprocess.run(["pdfinfo", str(path)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout
     m = re.search(r"Pages:\s+(\d+)", info)
     n = int(m.group(1)) if m else 1
     pages = []
     for i in range(1, n + 1):
-        out = subprocess.run(["pdftotext", "-f", str(i), "-l", str(i), str(path), "-"], capture_output=True, text=True, timeout=10).stdout
+        out = subprocess.run(["pdftotext", "-f", str(i), "-l", str(i), str(path), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout
         pages.append(re.sub(r"\n{3,}", "\n\n", out).strip())
     return pages
 
@@ -128,14 +128,14 @@ def ingest(folder: str, data: Path | None = None) -> dict:
                 "kind": "Hướng dẫn khởi động" if "Khởi động" in text or len(pages) <= 4 else "Tài liệu", "pages": len(pages),
                 "encoding": enc, "chars": len(text), "lang": "vi"}
         body = "\n\n".join(f"## Trang {i}\n\n{p}" for i, p in enumerate(pages, 1))
-        (out_dir / f"{doc_id}.md").write_text(body + "\n", encoding="utf-8")
+        (out_dir / f"{doc_id}.md").write_text(body + "\n", encoding="utf-8", newline="\n")
         index.append(meta)
 
     # Add back preserved helpguide entries
     index.extend(existing_by_id.values())
 
     (out_dir / "index.json").write_text(json.dumps({"source": str(src), "docs": index, "links": links, "duplicates": dupes},
-                                                   ensure_ascii=False, indent=1), encoding="utf-8")
+                                                   ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     return {"docs": len(index), "pages": sum(d["pages"] for d in index), "vni_converted": [d["file"] for d in index if d.get("encoding") == "vni"],
             "duplicates": dupes, "links": len(links), "stored_in": str(out_dir)}
 
@@ -244,7 +244,7 @@ def ingest_helpguide(url: str, data: Path | None = None) -> dict:
 
     # Write markdown file
     body = "\n\n".join(f"## Trang {i}\n\n{p}" for i, p in enumerate(pages, 1))
-    (out_dir / f"{doc_id}.md").write_text(body + "\n", encoding="utf-8")
+    (out_dir / f"{doc_id}.md").write_text(body + "\n", encoding="utf-8", newline="\n")
 
     # Create or merge index.json
     try:
@@ -261,7 +261,7 @@ def ingest_helpguide(url: str, data: Path | None = None) -> dict:
     }
     existing_idx["docs"].append(meta)
 
-    (out_dir / "index.json").write_text(json.dumps(existing_idx, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "index.json").write_text(json.dumps(existing_idx, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
 
     return {
         "ok": True, "doc_id": doc_id, "model": model, "pages": len(pages), "chars": chars,

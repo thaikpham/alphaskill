@@ -178,6 +178,7 @@ def receive(store, items) -> dict:
 
 # ---------------- commands ----------------
 def main() -> int:
+    paths.utf8_console()
     ap = argparse.ArgumentParser(description="Gộp bài học trùng, bỏ bài cũ. Mặc định chỉ xem trước, không đổi gì.")
     ap.add_argument("--apply", action="store_true", help="ghi vào lessons.jsonl")
     ap.add_argument("--report", metavar="FILE", help="ghi phần mô tả PR ra file")
@@ -192,7 +193,7 @@ def main() -> int:
         if a.apply and steps:
             core._save(lessons.LESSONS, apply(rows, steps))
     if a.report:
-        Path(a.report).write_text(text if steps else "", encoding="utf-8")
+        Path(a.report).write_text(text if steps else "", encoding="utf-8", newline="\n")
     print(text)
     return 0
 
@@ -215,6 +216,6 @@ def share_main() -> int:
     if path.exists():
         print(f"{path} đã có, không ghi đè. Chọn tên khác.")
         return 1
-    path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"Đã ghi {len(rows)} bài học vào {path}. Giữ lại {held} bài vì có chuỗi menu tiếng Anh, bản dịch menu hoặc S-number chỉ có trong bộ nhớ của bạn. Hãy đọc file trước khi gửi cho người khác.")
     return 0

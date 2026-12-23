@@ -8,7 +8,7 @@
 
 ## Blog
 
-- [llms-blog.txt](https://raw.githubusercontent.com/thaikpham/alphaskill/main/llms-blog.txt): thêm cho viết blog SEO/AIO: bảo vệ Sony, checklist, khung bài, FAQ schema
+- [llms-blog.txt](https://raw.githubusercontent.com/thaikpham/alphaskill/main/llms-blog.txt): thêm cho viết blog SEO/AIO: giọng viết, checklist, khung bài, FAQ schema
 
 ## Knowledge
 
@@ -20,17 +20,16 @@
 - [AGENTS.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/AGENTS.md): AGENTS.md - Chỉ dẫn cho AI đọc repo qua link (Meta AI, ChatGPT, Gemini, Claude)
 - [SKILL.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/skills/sony-alpha-viet/SKILL.md): Sony Alpha Việt
 - [blog-post-template.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/blog-post-template.md): Khung bài blog AIO-first: TL;DR, H2, bảng so sánh, FAQ, Key Takeaways
-- [colorlab-vi.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/colorlab-vi.md): Xuất bài sang Alpha ColorLab (alphacolorlab.com)
 - [example-blog-post.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/example-blog-post.md): Sony A7 IV hay A7R V: nên chọn máy nào?
 - [example-menu-translation.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/example-menu-translation.md): Ví dụ: dịch chuỗi menu (chế độ A)
 - [faq-schema.json](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/faq-schema.json): Mẫu JSON-LD Article + FAQPage cho bài blog
 - [glossary-full.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/glossary-full.md): Bảng thuật ngữ đầy đủ
 - [glossary-vi.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/glossary-vi.md): Glossary Sony Alpha — Việt
-- [persona-review.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/persona-review.md): Kiểm tra chéo 4 persona (chế độ A, bắt buộc)
-- [seo-aio-checklist.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/seo-aio-checklist.md): Checklist SEO + AIO + Brand Voice (40 tiêu chí) — Sony Alpha Việt v1.2.0
+- [seo-aio-checklist.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/seo-aio-checklist.md): Checklist SEO + AIO + giọng viết (40 tiêu chí)
 - [sony-core-principles.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/sony-core-principles.md): Nguyên tắc cốt lõi: Bảo vệ Sony - Tự hào công nghệ tiên phong
 - [sony-menu-terms.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/sony-menu-terms.md): Dịch menu Sony (chế độ A)
 - [trainer-vi.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/trainer-vi.md): Đào tạo — bộ não thứ hai của Sony Camera Trainer (chế độ D)
+- [voice-neutral.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/voice-neutral.md): Giọng trung lập (mặc định)
 - [writing-style-vi.md](https://raw.githubusercontent.com/thaikpham/alphaskill/main/portable/knowledge/writing-style-vi.md): Văn phong tiếng Việt
 
 ## API công khai

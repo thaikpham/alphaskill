@@ -1,0 +1,35 @@
+name: Release
+
+# After CI passed on main: tag the version and publish it as a GitHub Release, once per version. Gemini CLI installs the latest release,
+# and a tag is what people go back to when a new version causes trouble (README, "Updating and going back").
+on:
+  workflow_run:
+    workflows: [ CI ]
+    types: [ completed ]
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Publish the version once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          VERSION=$(python3 scripts/version.py show)
+          if gh release view "v$VERSION" > /dev/null 2>&1; then echo "v$VERSION is already published"; exit 0; fi
+          python3 scripts/version.py notes > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --target "$SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest

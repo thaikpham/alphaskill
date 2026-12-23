@@ -49,7 +49,7 @@ def test_edit_in_obsidian_then_import(vault):
     assert obs.import_terms(s2)["changes"] == []
 
 
-def test_audit_note_writes_report_and_props(vault):
+def test_audit_note_writes_report_and_props(vault, sony_voice):
     core, _, s, obs, root = vault
     from pathlib import Path
     src = Path(obs.SKILL / "examples" / "example-blog-post.md").read_text(encoding="utf-8")

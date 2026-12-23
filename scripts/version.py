@@ -3,6 +3,8 @@
 (code, skill, data) reaches users only with a new number.
 
     python3 scripts/version.py check [BASE]   same number everywhere; and, against commit BASE, raised if shipped files changed (CI)
+    python3 scripts/version.py show           the number
+    python3 scripts/version.py notes          its part of CHANGELOG.md, for the GitHub Release
     python3 scripts/version.py bump [X.Y.Z]   write a new number everywhere (default: next patch), date the changelog, rebuild portable/
 """
 from __future__ import annotations
@@ -66,30 +68,44 @@ def check(base: str = "") -> list[str]:
     return problems
 
 
+def show() -> str:
+    return find("pyproject.toml", (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
+
+def notes() -> str:
+    m = re.search(rf"(?ms)^## {re.escape(show())} [^\n]*\n(.*?)(?=^## |\Z)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+    if not m or not m.group(1).strip():
+        raise SystemExit(f"CHANGELOG.md chưa có mục {show()}")
+    return m.group(1).strip()
+
+
 def bump(new: str = "") -> str:
-    old = find("pyproject.toml", (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    old = show()
     a, b, c = key(old)
     new = new or f"{a}.{b}.{c + 1}"
     if key(new) <= key(old):
         raise SystemExit(f"{new} không lớn hơn {old}")
     for name, pattern in PLACES.items():
         p = ROOT / name
-        p.write_text(re.sub(pattern, rf"\g<1>{new}\g<3>", p.read_text(encoding="utf-8"), count=1), encoding="utf-8")
+        p.write_text(re.sub(pattern, rf"\g<1>{new}\g<3>", p.read_text(encoding="utf-8"), count=1), encoding="utf-8", newline="\n")
     log = ROOT / "CHANGELOG.md"
     text, head = log.read_text(encoding="utf-8"), f"## {new} — {date.today().isoformat()}"
     if "## Unreleased\n" in text:
         text = text.replace("## Unreleased\n", head + "\n", 1)
     else:
         text = text.replace("\n## ", f"\n{head}\n- Cập nhật dữ liệu đi kèm.\n\n## ", 1)
-    log.write_text(text, encoding="utf-8")
+    log.write_text(text, encoding="utf-8", newline="\n")
     subprocess.run([sys.executable, str(ROOT / "scripts/build_portable.py")], cwd=ROOT, check=True)
     return f"{old} → {new}"
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles and pipes: cp1252 has no Vietnamese
     cmd, arg = (sys.argv[1:] + ["", ""])[:2]
     if cmd == "bump":
         print(bump(arg))
+    elif cmd in ("show", "notes"):
+        print({"show": show, "notes": notes}[cmd]())
     elif cmd == "check":
         bad = check(arg)
         print("\n".join(f"✗ {p}" for p in bad) or "✓ phiên bản khớp")

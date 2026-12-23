@@ -154,7 +154,7 @@ def answer(ev: dict, host: str) -> dict:
 if __name__ == "__main__":
     host, out = sys.argv[1] if len(sys.argv) > 1 else "claude", {}
     try:
-        out = answer(json.load(sys.stdin), host)
+        out = answer(json.load(sys.stdin.buffer), host)  # UTF-8 on Windows too
     except Exception:  # a reminder is never worth an error in the user's session
         pass
     if out or host == "antigravity":  # Antigravity expects an object every time

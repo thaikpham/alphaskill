@@ -10,7 +10,7 @@ from pathlib import Path
 from . import core
 
 DUMMY = "<c0000>"
-ORDER = ["token_mismatch", "line_count", "not_nfc", "english_residue", "banned", "exact_rule", "FIT:OVER", "locked_term", "tm_diff",
+ORDER = ["token_mismatch", "number", "negation", "opposite", "untranslated", "missing_accent", "line_count", "not_nfc", "english_residue", "banned", "exact_rule", "FIT:OVER", "locked_term", "tm_diff",
          "variant_word_choice", "missing_period", "an_without_au_av"]
 
 
@@ -69,7 +69,7 @@ def review_folder(folder: str, out_csv: str = "") -> dict:
     for r in rows:
         a = core.audit(store, r["en"], r["eff"], r["layout"], strict=True)
         for i in a["issues"]:
-            if i.get("severity") != "info" and i["type"] not in ("layout_suspect", "inconsistent_with_memory"):
+            if i.get("severity") != "info" and i["type"] not in ("layout_suspect", "inconsistent_with_memory", "glossary"):
                 add(i["type"], r, {k: v for k, v in i.items() if k not in ("type", "severity")})
         if a.get("fit", {}).get("verdict") == "OVER":
             add("FIT:OVER", r, {"ratio": a["fit"].get("ratio")})

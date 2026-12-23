@@ -90,7 +90,7 @@ def test_damaged_memory_is_mended_and_kept(tmp_path, damage, kept):
 
 def test_damaged_json_comes_back_from_git(tmp_path):
     def git(*a):
-        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, capture_output=True, text=True)
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, capture_output=True, text=True, encoding="utf-8")
     term = lambda en, vi: json.dumps([{"en": en, "vi": vi, "locked": True, "source": "user"}], ensure_ascii=False, indent=1)
     (tmp_path / "overlay.json").write_text("{}", encoding="utf-8")
     f = tmp_path / "glossary.json"

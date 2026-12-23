@@ -9,7 +9,7 @@ from sony_alpha_viet import merge, paths, sync
 
 
 def git(cwd, *a):
-    return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
 
 
 def rows(p):

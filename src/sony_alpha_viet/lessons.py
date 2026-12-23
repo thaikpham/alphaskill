@@ -15,7 +15,7 @@ LESSONS, SEEN = "lessons.jsonl", "observations.jsonl"
 MODES = {"menu": "menu", "a": "menu", "document": "document", "tài liệu": "document", "b": "document",
          "blog": "blog", "c": "blog", "training": "training", "đào tạo": "training", "d": "training"}
 PROSE = ("document", "blog")  # one writing style, so a lesson from one helps the other
-WEAK = 0.5  # below this share of the question's words and word pairs, no note really answers it
+WEAK = 0.55  # below this, no note is about the question (knowledge.coverage)
 
 
 def _id(*parts: str) -> str:
@@ -44,12 +44,12 @@ def load() -> list[dict]:
 
 def _doubt(store, mode: str, after: str) -> str:
     """Why this lesson must wait for the user even though they made the correction; empty when it can be used."""
-    from . import blog
+    from . import blog, profile
     banned = [(b["pattern"], b.get("why", "")) for b in store.rules.get("banned", [])] if mode == "menu" else blog.BANNED_PROSE
     for pattern, why in banned:
         if re.search(pattern, after, re.I):
             return f"dùng từ đang bị cấm: {why or pattern}"
-    if mode == "blog" and any(f["criterion"] == 39 and not f["pass"] for f in blog.brand_voice_checker(after)["items"]):
+    if mode == "blog" and profile.voice() == "sony" and any(f["criterion"] == 39 and not f["pass"] for f in blog.brand_voice_checker(after)["items"]):
         return "trái tiêu chí 39 (không kết luận đối thủ tốt hơn Sony)"
     return ""
 
@@ -220,14 +220,14 @@ def open_questions() -> list[dict]:
             q = rows.setdefault(o["key"], {"id": _id("question", o["key"]), "key": o["key"], "asked": 0, "judged": False})
             q.update({"question": o["text"], "last": o["time"], "asked": q["asked"] + 1, "judged": q["judged"] or bool(o.get("judged"))})
     left = [q for q in rows.values() if closed.get(q["key"], "") < q["last"]]
-    notes = [knowledge.note_text(n) for n in knowledge.load()] if left else []
+    notes = knowledge.load() if left else []
     left = [q for q in left if q["judged"] or knowledge.coverage(q["question"], notes) < WEAK]
     return sorted(left, key=lambda q: (q["asked"], q["last"]), reverse=True)
 
 
 def close_questions(asked: list[dict], added: str) -> list[str]:
     """Which of the open questions are answered by text that was just added to the notes."""
-    done = [q for q in asked if knowledge.coverage(q["question"], [added]) >= WEAK]
+    done = [q for q in asked if knowledge.mentions(q["question"], added) >= 0.5]
     for q in done:
         _close(q["key"])
     return [q["question"] for q in done]

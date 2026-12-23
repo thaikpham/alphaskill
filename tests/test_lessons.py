@@ -1,5 +1,6 @@
 """Self-recording in all four modes: lessons, observations, the Stop hook, and that none of it reaches the public side."""
 import json
+import os
 import re
 import subprocess
 import sys
@@ -304,20 +305,21 @@ def test_every_host_declares_both_hooks():
     command = lambda hooks, event: hooks[event][0]["hooks"][0]["command"]
     claude, codex_hooks = load(".claude-plugin/plugin.json")["hooks"], load(load(".codex-plugin/plugin.json")["hooks"])["hooks"]
     shared = load("hooks/hooks.json")["hooks"]  # read by Gemini CLI and Claude Code alike; Claude Code skips AfterAgent
-    assert command(claude, "Stop").endswith('/hooks/stop.py"') and command(codex_hooks, "Stop").endswith('/hooks/stop.py" codex')
-    assert command(shared, "AfterAgent").endswith('/hooks/stop.py" gemini')
+    assert command(claude, "Stop").endswith('" python hooks/stop.py') and command(codex_hooks, "Stop").endswith('" python hooks/stop.py codex')
+    assert command(shared, "AfterAgent").endswith('" python hooks/stop.py gemini')
     assert "session_end.py" in command(codex_hooks, "SessionEnd") and codex_hooks["SessionEnd"][0]["hooks"][0]["timeout"] <= 3
     # each host fills in its own variable and the shell drops the other: one entry, and never two pushes in Claude Code
-    assert command(shared, "SessionEnd") == 'python3 "${CLAUDE_PLUGIN_ROOT}${extensionPath}/hooks/session_end.py"' and "SessionEnd" not in claude
+    assert command(shared, "SessionEnd") == 'uv run --no-project --quiet --directory "${CLAUDE_PLUGIN_ROOT}${extensionPath}" python hooks/session_end.py' and "SessionEnd" not in claude
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in for uv is a shell script")
 def test_session_end_leaves_a_gemini_extension_untouched(tmp_path):
     """Gemini CLI blocks an extension whose folder got new files, so the push must use the environment outside it."""
     ext, log = tmp_path / ".gemini/extensions/sony-alpha-viet", tmp_path / "log"
     (ext / "hooks").mkdir(parents=True)
     for f in ("hooks/session_end.py", "gemini-extension.json"):
         (ext / f).write_bytes((ROOT / f).read_bytes())
-    (tmp_path / "uv").write_text(f'#!/bin/sh\necho "$UV_PROJECT_ENVIRONMENT|$PYTHONDONTWRITEBYTECODE|$*" > {log}.tmp; mv {log}.tmp {log}\n')
+    (tmp_path / "uv").write_text(f'#!/bin/sh\necho "$UV_PROJECT_ENVIRONMENT|$PYTHONDONTWRITEBYTECODE|$*" > {log}.tmp; mv {log}.tmp {log}\n', encoding="utf-8")
     (tmp_path / "uv").chmod(0o755)
 
     def end():
@@ -325,9 +327,9 @@ def test_session_end_leaves_a_gemini_extension_untouched(tmp_path):
         subprocess.run([sys.executable, str(ext / "hooks/session_end.py")], check=True, env={"PATH": f"{tmp_path}:/usr/bin:/bin"})
         for _ in range(100):
             if log.exists():
-                return log.read_text().strip().split("|")
+                return log.read_text(encoding="utf-8").strip().split("|")
             time.sleep(0.05)
     assert end()[:2] == ["", ""]  # any other host: uv's own default
-    (ext / ".gemini-extension-install.json").write_text("{}")
+    (ext / ".gemini-extension-install.json").write_text("{}", encoding="utf-8")
     venv, no_cache, args = end()
     assert Path(venv).resolve() == (tmp_path / ".gemini/sony-alpha-viet/venv").resolve() and no_cache == "1" and args.endswith("sony_alpha_viet.sync end")

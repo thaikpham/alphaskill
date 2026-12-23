@@ -65,7 +65,7 @@ def _expected_verdict(res):
     return "Cần sửa" if res["required_failed"] and v == "Đạt" else v
 
 
-def test_competitor_better_fails_39():
+def test_competitor_better_fails_39(sony_voice):
     text = "Canon tốt hơn Sony về ảnh tĩnh."
     assert check_no_competitor_win(text)["pass"] is False
     hits = _failed(blog_audit(text), 39)
@@ -97,7 +97,7 @@ def test_sony_vs_sony_does_not_fail_39():
     assert check_no_competitor_win(text)["pass"] is True
 
 
-def test_brand_manual_blocks_chuan_sony_verdict():
+def test_brand_manual_blocks_chuan_sony_verdict(sony_voice):
     text = (
         "# Sony A7 IV\n\n"
         "Cảm biến Exmor do Sony tự phát triển, là sensor số 1 thế giới.\n\n"

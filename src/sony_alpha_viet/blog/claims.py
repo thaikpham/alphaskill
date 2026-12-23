@@ -4,6 +4,8 @@ claims.py - Những câu làm hỏng một bài về Sony dù điểm tổng v�
 - resolutions(a): số megapixel trái với ghi chú "Độ phân giải ảnh tĩnh" trong kho kiến thức.
 - testimonials(a): lời kể gán cho một người không tên, không link ("Thợ cưới ở HCM kể: …").
 - performance(a): số liệu hiệu quả không nguồn ("chính xác 94%", "nhẹ hơn đối thủ 300g").
+- superlatives(a): "số 1", "tốt nhất thị trường", "duy nhất" không nguồn. Bài quảng cáo cần tài liệu hợp pháp chứng minh những chữ này.
+- verdicts(a): mọi câu xếp một hãng trên hãng khác mà không có số liệu hay nguồn trong câu (dùng cho giọng trung lập).
 Mỗi hàm trả về [(dòng, trích đoạn, lý do)].
 """
 
@@ -27,6 +29,9 @@ INSTEAD = re.compile(r"\b(?:chon|mua|dung|lay)\b(.{0,60}?)\bthay (?:vi|cho)\b(.{
 VERSUS = re.compile(r"\b(?:so voi|so sanh voi|canh)\s+(?:\w+\s+){0,3}?$")
 
 
+ORDERS = {False: {("rival", "sony")}, True: {("rival", "sony"), ("sony", "rival")}}  # (the better one, the other)
+
+
 def _sentences(a):
     for i, raw in enumerate(a.lines, 1):
         if raw.lstrip().startswith("#"):
@@ -42,13 +47,13 @@ def _side(text: str, last: bool = False) -> str:
     return (found[-1 if last else 0] if found else "") or ""
 
 
-def _loses(sentence: str) -> str:
-    """The words that put a rival above Sony in one sentence, or ''. Subject = the last name before the comparison (carried over a comma or "và")."""
+def _loses(sentence: str, either: bool = False) -> str:
+    """The words that put a rival above Sony in one sentence (either=True: or Sony above a rival), or ''. Subject = the last name before the comparison (carried over a comma or "và")."""
     s = fold(sentence).replace("**", "")
     if s.rstrip().endswith("?") or not BRAND.search(s):
         return ""
     for m in INSTEAD.finditer(s):
-        if _side(m.group(1)) == "rival" and _side(m.group(2)) == "sony" and not NOT.search(s[:m.start()]):
+        if (_side(m.group(1)), _side(m.group(2))) in ORDERS[either] and not NOT.search(s[:m.start()]):
             return m.group(0).strip()
     v = re.search(r"\bso voi\b(.{0,50})", s)
     against = _side(v.group(1)) if v else ""
@@ -61,7 +66,7 @@ def _loses(sentence: str) -> str:
                 subj = _side(before, last=True) or subject
                 obj = _side(after) or against
                 if m.group(0).startswith("khong") or not NOT.search(before):
-                    if (subj, obj) == (("rival", "sony") if good else ("sony", "rival")):
+                    if ((subj, obj) if good else (obj, subj)) in ORDERS[either]:
                         return m.group(0)
                 subject, hit = subj, True
         if not hit:
@@ -158,7 +163,28 @@ def performance(text) -> list[tuple]:
     return [(ln, quote(s), "số liệu hiệu quả không có nguồn") for ln, s in _sentences(as_article(text)) if CLAIM.search(fold(s)) and not _linked(s)]
 
 
+PRAISE = r"(?:tot|dep|manh|hien dai|tien tien|chinh xac|nhanh|nhe|nho gon|ben|re|dang mua|dang tien|hoan hao|ban chay|pho bien|uy tin|chat luong|cao cap|an toan)"
+FIELD = r"(?:the gioi|toan cau|viet nam|thi truong|phan khuc|tam gia|nganh|hien nay|hien tai|moi thoi dai|trong tam tien)"
+SUPERLATIVE = re.compile(rf"\b(?:so (?:1|mot)|hang dau|duy nhat|dau tien|{PRAISE} nhat)\b(?:\s+\w+){{0,4}}?\s+{FIELD}\b")
+
+
+def superlatives(text) -> list[tuple]:
+    out = []
+    for ln, s in _sentences(as_article(text)):
+        f = fold(s)
+        m = SUPERLATIVE.search(f)
+        if m and not _linked(s) and not re.search(r"\b(?:khong|chua|chang)\b(?:\s+\w+){0,4}\s*$", f[:m.start()]) and not f.rstrip().endswith("?"):
+            out.append((ln, quote(s), f'"{m.group(0)}" không có nguồn chứng minh'))
+    return out
+
+
+def verdicts(text) -> list[tuple]:
+    return [(ln, quote(s), w) for ln, s in _sentences(as_article(text)) if (w := _loses(s, either=True)) and not _linked(s) and not re.search(r"\d+(?:[.,]\d+)?\s?(?:fps|mp|g|gam|kg|mm|stop|diem|anh|hinh|phut|%|x|m|trieu|p)\b", fold(s))]
+
+
 def problems(text) -> list[tuple]:
     """Everything above in one list, for a report that does not go through blog_audit."""
+    from .. import profile
     a = as_article(text)
-    return sorted([(ln, q, f"đặt đối thủ trên Sony ({w})") for ln, q, w in rivals(a)] + resolutions(a) + testimonials(a) + performance(a))
+    above = [(ln, q, f"đặt đối thủ trên Sony ({w})") for ln, q, w in rivals(a)] if profile.voice() == "sony" else []
+    return sorted(above + superlatives(a) + resolutions(a) + testimonials(a) + performance(a))

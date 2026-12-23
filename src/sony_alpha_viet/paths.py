@@ -11,6 +11,8 @@ import json
 import os
 import shutil
 import subprocess
+import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -56,7 +58,14 @@ def data_file(data: Path, name: str) -> Path:
 
 def _mark(data: Path):
     (data / MARKER).write_text(json.dumps({"version": 1, "note": "Chỉ chứa phần đã học; dữ liệu gốc nằm trong plugin (data-sample/)."},
-                                          ensure_ascii=False), encoding="utf-8")
+                                          ensure_ascii=False), encoding="utf-8", newline="\n")
+
+
+def utf8_console() -> None:
+    """Vietnamese in a terminal or a pipe whose code page has no such letters (cp1252 on Windows): print it, never stop with an error."""
+    for s in (sys.stdin, sys.stdout, sys.stderr):
+        if (getattr(s, "encoding", None) or "utf-8").lower().replace("-", "") != "utf8" and hasattr(s, "reconfigure"):
+            s.reconfigure(encoding="utf-8", errors="replace")
 
 
 # ---------------- one writer at a time, across processes ----------------
@@ -143,13 +152,21 @@ def ensure_data_dir() -> dict | None:
                 with contextlib.suppress(OSError):  # read-only: lookups will find nothing, as data_info shows
                     _mark(DATA)
         return None
-    DATA.mkdir(parents=True, exist_ok=True)
+    # Built aside, then given its name in one step: a second session must never see it without .git, or the two would use different lock files.
+    DATA.parent.mkdir(parents=True, exist_ok=True)
+    new = Path(tempfile.mkdtemp(prefix=f"{DATA.name}.new-", dir=DATA.parent))
     if SAMPLE.is_dir():
-        _mark(DATA)
+        _mark(new)
     try:  # ignore failure if git missing
-        subprocess.run(["git", "init"], cwd=DATA, capture_output=True, check=False)
+        subprocess.run(["git", "init"], cwd=new, capture_output=True, check=False)
     except OSError:
         pass
+    try:
+        new.rename(DATA)
+    except OSError:
+        shutil.rmtree(new, ignore_errors=True)
+        if not DATA.is_dir():  # not because another session was faster
+            raise
     return None
 
 
@@ -174,7 +191,7 @@ def split_copy(data: Path, sample: Path) -> dict:
 
     def write(name, obj):
         tmp = data / f"{name}.tmp"
-        tmp.write_text(merge.dumps(name, obj), encoding="utf-8")
+        tmp.write_text(merge.dumps(name, obj), encoding="utf-8", newline="\n")
         tmp.replace(data / name)
 
     base, old = read(sample, "glossary.json"), read(data, "glossary.json")

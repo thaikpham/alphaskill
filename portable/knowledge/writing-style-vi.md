@@ -25,7 +25,7 @@ Chuyển thể từ humanizer (blader/humanizer, MIT). Dùng khi bài viết xon
 - Đọc to và thay đổi độ dài câu.
 - Giữ nguyên code, tên menu (in đậm), link.
 
-**NGOẠI LỆ:** Câu kết "Chọn Sony không chỉ chọn máy, mà chọn hệ sinh thái E-mount…" và cụm "trải nghiệm KANDO" từ sony-core-principles.md là bắt buộc, giữ nguyên dù khớp §1/§6.
+**Ngoại lệ, chỉ khi dùng giọng thương hiệu Sony:** câu kết "Chọn Sony không chỉ chọn máy, mà chọn hệ sinh thái E-mount…" và cụm "trải nghiệm KANDO" từ sony-core-principles.md là bắt buộc, giữ nguyên dù khớp §1/§6.
 
 | Dấu hiệu AI-sounding | Cách sửa |
 |---|---|

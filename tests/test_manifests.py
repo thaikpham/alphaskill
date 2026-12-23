@@ -1,7 +1,7 @@
 """Each host starts the same server from its own manifest, and each has a rule that broke it before."""
 import json
 import re
-import os.path
+import posixpath
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,7 @@ def test_gemini_extension_folder_is_never_written():
     """Gemini CLI signs every file of an installed extension and skips the extension once one is added: no .venv, no __pycache__ in there."""
     server = load("gemini-extension.json")["mcpServers"][NAME]
     home = "/home/u/.gemini"
-    venv = os.path.normpath(server["env"]["UV_PROJECT_ENVIRONMENT"].replace("${extensionPath}", f"{home}/extensions/{NAME}"))
+    venv = posixpath.normpath(server["env"]["UV_PROJECT_ENVIRONMENT"].replace("${extensionPath}", f"{home}/extensions/{NAME}"))
     assert venv.startswith(home + "/") and not venv.startswith(f"{home}/extensions")
     assert server["env"]["PYTHONDONTWRITEBYTECODE"] == "1"
 
@@ -50,3 +50,12 @@ def test_first_instruction_line_works_alone():
     from sony_alpha_viet import server as srv
     assert "\n" not in srv.FIRST and len(srv.FIRST) <= 247
     assert all(w in srv.FIRST for w in ("Sony Alpha", "blog", "học viên", "skill sony-alpha-viet", 'get_guidelines(section="lessons")', "record_lesson"))
+
+
+def test_the_image_gets_every_folder_it_copies():
+    """.dockerignore leaves everything out except what it names: a COPY it does not name breaks the deploy on push to main."""
+    allowed = {l[1:].strip("/") for l in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines() if l.startswith("!")}
+    copied = {w.strip("./") for l in (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines()
+              if l.startswith("COPY ") and "--from" not in l for w in l.split()[1:-1]}
+    assert copied and copied <= allowed
+    assert all((ROOT / c).exists() for c in copied)

@@ -1,0 +1,26 @@
+name: API
+
+# Does api.alphacolorlab.com work? After every push to main: wait until it serves that version. Four times a day: ask it a few questions.
+# A failed scheduled run makes GitHub email whoever last changed the schedule below.
+# www.alphacolorlab.com is not involved: it ships its own copy (scripts/import-knowledge.ts in that repo).
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "23 1,7,13,19 * * *"  # each check wakes the container for 15 minutes: more often costs money
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.event_name }}
+  cancel-in-progress: true  # a newer push makes waiting for the older version pointless
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_api.py --wait ${{ github.event_name == 'push' && 600 || 60 }}

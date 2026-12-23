@@ -181,7 +181,7 @@ Bai viet 2026.
     assert res["has_current_update"] is True
     print(f"test_freshness_fresh PASS score={res['freshness_score']}")
 
-def test_brand_voice_checker_pass():
+def test_brand_voice_checker_pass(sony_voice):
     from sony_alpha_viet.blog.brand_voice_checker import brand_voice_checker
     sample = (
         "Sony A7 IV với cảm biến Exmor R do Sony tự phát triển, sensor số 1 thế giới. "
@@ -194,7 +194,7 @@ def test_brand_voice_checker_pass():
     assert res["brand_score"] == 100
     assert "✅" in res["verdict"]
 
-def test_brand_voice_checker_missing():
+def test_brand_voice_checker_missing(sony_voice):
     from sony_alpha_viet.blog.brand_voice_checker import brand_voice_checker
     bad = "Máy ảnh chụp đẹp, có crop nhưng đối thủ tốt hơn Sony rất nhiều."
     res = brand_voice_checker(bad)

@@ -12,7 +12,7 @@ import time
 import unicodedata
 from collections import defaultdict
 
-from . import merge
+from . import meaning, merge, widths
 from .paths import DATA, base_for, exclusive
 
 TOKEN_RE = re.compile(r"<c[0-9A-Fa-f]+>|\$\{[^{}]*\}")
@@ -144,7 +144,7 @@ def _save(name, obj):
     tmp = DATA / f"{name}.{os.getpid()}.tmp"
     with exclusive(DATA):
         try:
-            with open(tmp, "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
                 f.write(merge.dumps(name, obj))
                 f.flush()
                 os.fsync(f.fileno())
@@ -161,7 +161,7 @@ def _save(name, obj):
 
 
 def _append(name, obj):
-    with exclusive(DATA), open(DATA / name, "a", encoding="utf-8") as f:
+    with exclusive(DATA), open(DATA / name, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
@@ -289,39 +289,11 @@ def is_draft(row: dict) -> bool:
 
 
 # ---------------- OSD width estimate ----------------
-_FONT_CANDIDATES = [
-    os.environ.get("SONY_VN_FONT", ""),
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/Library/Fonts/Arial.ttf",
-    "C:/Windows/Fonts/arial.ttf",
-]
-_font_cache: dict = {}
-
-
-def _font(h: int):
-    try:
-        from PIL import ImageFont
-    except ImportError:
-        return None
-    if h not in _font_cache:
-        _font_cache[h] = None
-        for p in _FONT_CANDIDATES:
-            if p and os.path.exists(p):
-                _font_cache[h] = ImageFont.truetype(p, h)
-                break
-    return _font_cache[h]
-
-
 def est_width(text: str, font_w: float, font_h: float) -> float:
     """Substitute-font estimate calibrated on Sony UniversOTS strings (0.92 of Max Width = safe)."""
     text = re.sub(r"<c[0-9A-Fa-f]{4}>", "W", text)
     text = re.sub(r"\$\{v\d+(:\d+)?\}", "00", text)
-    f = _font(int(round(float(font_h))))
-    if f is None:
-        return len(text) * 0.5 * float(font_w)
-    return f.getlength(text) * (float(font_w) / float(font_h))
+    return widths.ems(text) * float(font_w)
 
 
 def effective_layout(en: str, layout: dict | None) -> dict | None:
@@ -620,6 +592,9 @@ def audit(store: Store, en: str, vi: str, layout: dict | None = None, strict: bo
         issues.append({"type": "decimal_comma", "why": "dùng dấu chấm thập phân như tiếng Anh (0.3EV, f/2.8)"})
     k = _key(en)
     exact = store.rules.get("exact", {})
+    approved_now = {store.tm[i]["vi"] for i in store.tm_by_en.get(k, []) if is_approved(store.tm[i])}
+    if strict or vi not in approved_now:
+        issues += _meaning(store, en, vi, [i["type"] for i in issues])
     core_en = ICON_PREFIX_RE.match(en).group(2).strip() if en else ""
     approved = [store.tm[i]["vi"] for i in store.tm_by_en.get(k, []) if is_approved(store.tm[i])]
     if core_en in exact and ICON_PREFIX_RE.match(vi).group(2).strip() != exact[core_en] and vi not in approved:
@@ -652,6 +627,26 @@ def audit(store: Store, en: str, vi: str, layout: dict | None = None, strict: bo
                                "why": "chính chuỗi tiếng Anh cũng vượt khung theo ước lượng; kiểm bằng SonyTool"})
         if out["fit"]["verdict"] not in ("OK", "CHECK"):
             out["ok"] = False
+    return out
+
+
+def _meaning(store: Store, en: str, vi: str, have: list) -> list[dict]:
+    """What the word lists above cannot see: the Vietnamese is well written and says something else (meaning.py), or is still English."""
+    plain = lambda s: re.sub(r"\s+", " ", TOKEN_RE.sub(" ", s)).strip()
+    e, v = plain(en), plain(vi)
+    g = store.gl_by_en.get(e.rstrip(".").lower())
+    if g and v.rstrip(".").lower() in _forms(g):  # the glossary's own translation of this label
+        return []
+    if re.search(r"[^\W\d_]{3}", e) and e.casefold() == v.casefold():
+        if all(w in store.allow or w.lower() in store.allow_lower or w.lower() in VI_ASCII or w.isupper() for w in re.findall(r"[^\W_][\w'’-]*", e) if not w.isdigit()):
+            return []
+        terms = [g for g in lookup_terms(store, e, 5) if g["en"].lower() in e.lower() and nfc(g["vi"]).lower() != g["en"].lower()]
+        menu_words = {w for g in store.glossary for w in g["en"].lower().split() if len(w) > 3}  # none of them: probably a name, like a city
+        sure = terms or len(e.split()) > 3 or menu_words & set(e.lower().split())
+        return [{"type": "untranslated", **({} if sure else {"severity": "warn"}), "terms": {g["en"]: g["vi"] for g in terms}, "why": "chưa dịch"}]
+    out = meaning.check(e, v, store.allow)
+    if g and not g.get("locked") and "exact_rule" not in have:
+        out.append({"type": "glossary", "severity": "warn", "expected": g["vi"], **({"note": g["note"]} if g.get("note") else {}), "why": "bảng thuật ngữ dịch nhãn này khác"})
     return out
 
 

@@ -4,6 +4,17 @@ import shutil
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def neutral(monkeypatch):
+    """The same voice on every machine, whatever its config.json says. Tests of the Sony brand voice use the fixture below."""
+    monkeypatch.setenv("SONY_VN_VOICE", "neutral")
+
+
+@pytest.fixture()
+def sony_voice(neutral, monkeypatch):
+    monkeypatch.setenv("SONY_VN_VOICE", "sony")
+
+
 @pytest.fixture(scope="module")
 def client():
     """The public API as strangers see it. make_public() changes the one server object of this process, so everything is put back after."""

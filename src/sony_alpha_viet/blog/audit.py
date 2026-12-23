@@ -12,7 +12,7 @@ from typing import Optional
 from . import claims
 from ._doc import as_article, as_date, band, finding, fold, links, quote
 from .aio_audit import aio_audit
-from .brand_voice_checker import brand_voice_checker
+from .brand_voice_checker import NEUTRAL_NAMES, brand_voice_checker
 from .citation_checker import citation_checker
 from .freshness_check import freshness_check
 
@@ -102,10 +102,10 @@ def _from_citation(c: dict) -> dict:
 
 
 def _from_claims(a) -> list[tuple[int, dict]]:
-    """Câu sai hoặc không kiểm được: 16 số liệu hiệu quả không nguồn, 17 megapixel trái kho, 25 lời kể vô danh. Không có lỗi thì không thêm gì."""
+    """Câu sai hoặc không kiểm được: 16 số liệu hiệu quả hoặc chữ "nhất", "số 1" không nguồn, 17 megapixel trái kho, 25 lời kể vô danh. Không có lỗi thì không thêm gì."""
     out = []
     for cl, hits, fix in (
-        (16, claims.performance(a), "Ghi nguồn ngay trong câu, hoặc bỏ con số"),
+        (16, claims.performance(a) + claims.superlatives(a), "Ghi nguồn ngay trong câu, hoặc bỏ con số và chữ \"nhất\", \"số 1\""),
         (17, claims.resolutions(a), "Đối chiếu trang thông số Sony rồi sửa bài; nếu kho sai thì sửa ghi chú Độ phân giải ảnh tĩnh"),
         (25, claims.testimonials(a), "Ghi tên người kể hoặc link; không có người thật thì viết thành tình huống, không viết thành lời kể"),
     ):
@@ -168,6 +168,7 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opt
         cands[cl].append({"source": "manual", "status": "manual", "evidence": "Cần người duyệt", "fix": note,
                           "line": 0, "quote": ""})
 
+    names, required = (NAMES, REQUIRED) if brand["voice"] == "sony" else ({**NAMES, **NEUTRAL_NAMES}, REQUIRED - {39})
     final = {cl: _decide(cands[cl]) for cl in NAMES}
     groups = {g: {"passed": 0, "checked": 0, "manual": 0, "not_checked": 0} for g, _, _ in GROUPS}
     failed, manual_review, not_checked, not_applicable = [], [], [], []
@@ -175,7 +176,7 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opt
     for cl, r in final.items():
         g = next(name for name, lo, hi in GROUPS if lo <= cl <= hi)
         st = r["status"]
-        row = {"id": cl, "group": g, "item": NAMES[cl]}
+        row = {"id": cl, "group": g, "item": names[cl]}
         if st in ("pass", "fail"):
             checked += 1
             groups[g]["checked"] += 1
@@ -183,7 +184,7 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opt
                 passed += 1
                 groups[g]["passed"] += 1
                 continue
-            failed.append({**row, "required": cl in REQUIRED or r["source"] == "claims", "evidence": r["evidence"],
+            failed.append({**row, "required": cl in required or r["source"] == "claims", "evidence": r["evidence"],
                            "line": r["line"], "quote": r["quote"], "fix": r["fix"]})
         elif st == "manual":
             groups[g]["manual"] += 1
@@ -200,10 +201,10 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opt
 
     overall = round(passed * 100 / checked) if checked else 0
     verdict = band(overall)
-    required_failed = [cl for cl, r in final.items() if r["status"] == "fail" and (cl in REQUIRED or r["source"] == "claims")]
+    required_failed = [cl for cl, r in final.items() if r["status"] == "fail" and (cl in required or r["source"] == "claims")]
     verdict_reason = ""
     if required_failed:
-        verdict_reason = "Chưa đạt tiêu chí bắt buộc: " + ", ".join(f"{cl} {NAMES[cl]}" for cl in required_failed)
+        verdict_reason = "Chưa đạt tiêu chí bắt buộc: " + ", ".join(f"{cl} {names[cl]}" for cl in required_failed)
         if verdict == "Đạt":
             verdict = "Cần sửa"
     aio_group = groups["AIO"]["score"]
@@ -212,6 +213,7 @@ def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opt
 
     return {
         "keyword": kw,
+        "voice": brand["voice"],
         "today": d.isoformat(),
         "overall_score": overall,
         "verdict": verdict,

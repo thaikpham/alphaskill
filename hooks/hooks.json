@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${extensionPath}/hooks/stop.py\" gemini",
+            "command": "uv run --no-project --quiet --directory \"${extensionPath}\" python hooks/stop.py gemini",
             "timeout": 10000
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}${extensionPath}/hooks/session_end.py\""
+            "command": "uv run --no-project --quiet --directory \"${CLAUDE_PLUGIN_ROOT}${extensionPath}\" python hooks/session_end.py"
           }
         ]
       }

@@ -12,7 +12,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from . import core, lessons, memory, blog
-from . import obsidian, paths, sync
+from . import obsidian, paths, profile, sync
 from .paths import DATA, ensure_data_dir
 from .core import Store
 
@@ -41,24 +41,14 @@ FIRST = WHEN + 'đọc skill sony-alpha-viet, gọi get_guidelines(section="less
 
 mcp = FastMCP("sony-alpha-viet", instructions=(
     FIRST + "\n\n"
-    "**Quy trình A: Menu (OSD)**: get_guidelines → prepare_batch (tra bộ nhớ dịch + thuật ngữ) → dịch "
-    "→ check_translation cho từng chuỗi → sửa đến khi ok. "
-    "Bản tự dịch: remember_translation (lưu nháp). Khi người dùng duyệt: remember_translation(approved=True) hoặc record_term; "
-    "khi họ sửa: record_feedback. Cuối phiên gọi learn, đưa mục `pending` cho người dùng quyết, rồi commit_memory (lưu và đẩy lên repo dữ liệu riêng; "
-    "trên cloud gọi ngay sau mỗi nhóm mục được chốt; `sync.ok=False` hoặc `sync.conflicts` thì báo người dùng). "
-    "Chỉ approved=True hoặc learn(approve=…) khi chính người dùng đã nói đồng ý. "
-    "Ngoại lệ: thuật ngữ tiếng Anh (Zoom, Time Code, Preset) mà tiếng Việt không giúp → dùng keep_english. "
-    "\n\n"
-    "**Quy trình B: Blog/Tài liệu (AIO-first 2026)**: lookup_prose_term (tra thuật ngữ chuẩn từ glossary) "
-    "→ paa_generator (10 câu PAA) → viết theo template → style_lint (cụm AI-sounding, bị động, câu dài, thuật ngữ) "
-    "→ blog_audit (chạy seo_audit + aio_audit + các mục còn lại; sửa theo kết quả; band Đạt ≥ 80; chỉ đọc) "
-    "→ citation_checker (check link Tier 1) → freshness_check (kiểm tra độ mới so với tháng hiện tại) "
-    "→ brand_voice_checker (bảo vệ Sony, sensor #1, ngàm E, KANDO) → faq_schema (tạo JSON-LD Article+FAQPage). "
-    "Nếu MCP không có, thực hiện kiểm tra thủ công từ checklist. "
-    "\n\n"
-    "**Tự ghi nhận (mọi quy trình)**: người dùng sửa bài viết, tài liệu, câu trả lời hoặc giáo án → record_lesson (by=\"user\"); sửa chuỗi menu → record_feedback. "
-    "Làm theo `lessons` và `repeated_mistakes` trong kết quả tool; thuật ngữ khóa luôn thắng bài học. "
-    "Đọc kết quả search_knowledge mà không thấy câu trả lời → gọi lại với unanswered=True. Cuối phiên: review_lessons, đưa `pending` cho người dùng quyết."))
+    "**Menu**: prepare_batch (bộ nhớ dịch + thuật ngữ) → dịch → check_translation từng chuỗi, sửa đến khi ok. "
+    "Bản tự dịch: remember_translation (nháp). Người dùng duyệt: remember_translation(approved=True) hoặc record_term; họ sửa: record_feedback. "
+    "Chỉ approved=True hoặc learn(approve=…) khi chính người dùng đã nói đồng ý. Họ muốn giữ một từ tiếng Anh: keep_english.\n\n"
+    "**Blog, tài liệu**: get_guidelines(section=\"voice\") → lookup_prose_term → viết → style_lint → blog_audit (Đạt từ 80 điểm) → faq_schema.\n\n"
+    "**Câu hỏi nhiếp ảnh, giáo án**: search_knowledge → trả lời theo note và nêu tên note; đọc mà không thấy câu trả lời → gọi lại với unanswered=True.\n\n"
+    "**Tự ghi nhận**: họ sửa bài viết, câu trả lời, giáo án → record_lesson (by=\"user\"). Làm theo `lessons` và `repeated_mistakes` trong kết quả tool; thuật ngữ khóa luôn thắng bài học. "
+    "Cuối phiên: learn, review_lessons, đưa `pending` cho người dùng quyết, rồi commit_memory (trên cloud gọi ngay sau mỗi nhóm mục được chốt; "
+    "`sync.ok=False` hoặc `sync.conflicts` thì báo người dùng)."))
 store = Store()
 PUBLIC = False  # set by make_public(): nothing of the user is shown or recorded
 LOCK = threading.RLock()  # a tool call and the background pull never touch the data files at the same time
@@ -115,8 +105,11 @@ def _layout(max_width, font_w, font_h, rows, linefeed):
 
 @tool
 def get_guidelines(section: str = "all") -> str:
-    """Quy tắc dịch, ngoại lệ giữ tiếng Anh và các thuật ngữ đã khóa. section: all | rules | exceptions | locked_terms | keep_english | lessons | learning_log."""
+    """Quy tắc dịch, ngoại lệ giữ tiếng Anh và các thuật ngữ đã khóa. section: all | rules | exceptions | locked_terms | keep_english | lessons | voice | learning_log.
+    voice = giọng viết đang dùng cho blog, tư vấn, trả lời (không nằm trong all)."""
     parts = []
+    if section == "voice":
+        return (_get_skill_root() / "references" / profile.VOICES[profile.voice()]).read_text(encoding="utf-8")
     if core.REPAIRED and not PUBLIC:  # the first thing every session reads
         parts.append("## Báo ngay cho người dùng: có file dữ liệu bị hỏng, đã sửa và giữ lại bản hỏng\n" + "\n".join(
             f"- {r['file']}: {r['done']} (bản hỏng: {r['damaged_copy']})" for r in core.REPAIRED))
@@ -150,7 +143,7 @@ def lookup_term(text: str, limit: int = 20) -> list[dict]:
 
 @tool
 def search_memory(text: str, limit: int = 5, min_score: float = 0.55) -> list[dict]:
-    """Tìm bản dịch gần giống trong bộ nhớ dịch (8.346 chuỗi ILDC Rev.3 + mọi bản người dùng duyệt sau này).
+    """Tìm bản dịch gần giống trong bộ nhớ dịch: những bản người dùng đã duyệt (lúc mới cài thì trống).
     status="ai-draft" là bản AI nháp chưa ai duyệt, chỉ để tham khảo."""
     return core.search_tm(store, text, limit, min_score)
 
@@ -181,7 +174,8 @@ def prepare_batch(items: list[dict]) -> list[dict]:
 @tool
 def check_translation(en: str, vi: str, max_width: int = 0, font_w: int = 0, font_h: int = 0, rows: int = 1,
                       linefeed: str = "Off", autofix: bool = True) -> dict:
-    """Kiểm tra bản dịch: tiếng Anh sót, từ bị cấm, viết tắt rụng chữ, biến/icon, thống nhất với bộ nhớ, độ rộng OSD.
+    """Kiểm tra bản dịch: sai số, mất phủ định, nghĩa trái ngược, thiếu dấu, chưa dịch, tiếng Anh sót, từ bị cấm, viết tắt rụng chữ, biến/icon,
+    thống nhất với bộ nhớ, độ rộng OSD. ok=False: phải sửa. Mục "warn": đọc lại, chỉ giữ khi có lý do. ok=True không bảo đảm đúng nghĩa: tự đọc lại bản gốc.
     autofix=True: áp quy tắc tự động trước rồi kiểm tra lại, trả về bản đã sửa."""
     lay = _layout(max_width, font_w, font_h, rows, linefeed)
     fixed = core.apply_rules(store, vi, en, lay) if autofix else {"text": vi, "changed": False, "applied": []}
@@ -441,18 +435,18 @@ def freshness_check(text: str, today: str = "") -> dict:
 
 @tool
 def brand_voice_checker(text: str) -> dict:
-    """Kiểm tra nguyên tắc bảo vệ Sony: sensor số 1 TG, ngàm E >200 lens, KANDO/cân bằng, không chê Sony, kết bài KANDO."""
+    """Chấm 5 tiêu chí giọng viết (36–40) theo giọng đang dùng: trung lập (điểm cần cân nhắc, hợp với ai, so sánh có căn cứ, không nói quá) hoặc thương hiệu Sony."""
     return blog.brand_voice_checker(text)
 
 
 @tool
 def blog_audit(markdown: str, primary_keyword: str = "", secondary_keywords: list[str] = None,
                check_links: bool = False, today: str = "") -> dict:
-    """Chấm bài blog một lượt theo 40 tiêu chí checklist (SEO 1–10, AIO 11–25, Schema 26–35, Brand 36–40). Chỉ đọc, không ghi file.
+    """Chấm bài blog một lượt theo 40 tiêu chí checklist (SEO 1–10, AIO 11–25, Schema 26–35, giọng viết 36–40). Chỉ đọc, không ghi file.
     Trả về overall_score, verdict (Đạt ≥80 / Cần sửa 60–79 / Thấp <60; tiêu chí bắt buộc fail thì không Đạt, kèm verdict_reason),
     groups, aio_group_score, failed (chỉ fail: id, line, quote, fix), manual_review (người duyệt), not_applicable (kèm lý do),
     not_checked (chưa có bộ kiểm), required_failed.
-    Chặn mức Đạt khi có: câu đặt đối thủ trên Sony (39), megapixel trái kho kiến thức (17), số liệu hiệu quả không nguồn (16), lời kể vô danh (25). check_links=True mới gọi mạng kiểm link sống. today: YYYY-MM-DD, trống = hôm nay."""
+    Chặn mức Đạt khi có: megapixel trái kho kiến thức (17), số liệu hiệu quả hoặc "nhất", "số 1" không nguồn (16), lời kể vô danh (25); giọng thương hiệu Sony thêm câu đặt đối thủ trên Sony (39). check_links=True mới gọi mạng kiểm link sống. today: YYYY-MM-DD, trống = hôm nay."""
     if secondary_keywords is None:
         secondary_keywords = []
     res = blog.blog_audit(markdown, primary_keyword, secondary_keywords, check_links, today)
@@ -477,7 +471,9 @@ def data_info() -> dict:
     # own_layer: DATA only holds this user's part, terms and notes come with the plugin
     is_sample = not (DATA / "LEARNING_LOG.md").exists() and len(store.tm) == 0
 
+    from .api import _version
     return {
+        "version": _version(),
         "data_path": str(DATA),
         "data_source": paths.DATA_SOURCE,
         "is_sample_data": is_sample,
@@ -487,6 +483,9 @@ def data_info() -> dict:
         "keep_english_count": keep_count,
         "knowledge_count": knowledge_count,
         "own_layer": paths.base_for(DATA) is not None,
+        "voice": profile.voice(),
+        **({} if PUBLIC else {"settings_file": str(paths.CONFIG)}),
+        **({"hidden_tools": HIDDEN, "show_them": 'thêm "tools": "all" (hoặc tên nhóm, vd "xls,obsidian") vào settings_file rồi mở lại phiên'} if HIDDEN else {}),
         **({"repaired": core.REPAIRED} if core.REPAIRED and not PUBLIC else {}),
         **({"migrated": MIGRATION} if MIGRATION else {}),
         **({} if PUBLIC else {"sync": sync.status(DATA)})
@@ -549,8 +548,8 @@ def prompt_write_blog(topic: str = "", primary_keyword: str = "", audience: str 
 **Độ dài:** {length}
 
 **Quy trình:**
-1. Gọi `mcp__sony-alpha-viet__reference("glossary-vi.md")` để xem danh sách thuật ngữ chuẩn
-2. Dùng template từ `mcp__sony-alpha-viet__template("blog-post-template.md")`
+1. Gọi `mcp__sony-alpha-viet__get_guidelines(section="voice")` để lấy giọng viết đang dùng, và `get_guidelines(section="lessons")` để lấy những điều người dùng từng sửa
+2. Dùng khung bài `templates/blog-post-template.md` của skill (tài nguyên `sony-alpha-viet://templates/blog-post-template.md`)
 3. Viết bài, sử dụng `mcp__sony-alpha-viet__lookup_prose_term(word)` để xác minh thuật ngữ
 4. Gọi `mcp__sony-alpha-viet__style_lint(bài)` để kiểm tra văn phong (tránh AI-sounding, bị động, v.v.)
 5. Gọi `mcp__sony-alpha-viet__blog_audit(bài, primary_keyword)` để chấm 40 tiêu chí (Đạt ≥80)
@@ -666,11 +665,11 @@ def search_knowledge(query: str, limit: int = 6, unanswered: bool = False) -> li
     unanswered=True: gọi lại sau khi đã đọc kết quả mà không có câu trả lời, để ghi câu hỏi vào danh sách cần bổ sung."""
     from . import knowledge
     rows = knowledge.search(query, limit)
-    if PUBLIC:
-        return rows
+    weak = "Kho có vẻ chưa trả lời được câu này{}. Đọc các đoạn trên: nếu không có câu trả lời, nói rõ \"chưa có trong kho\", không suy từ đoạn gần giống."
+    if PUBLIC:  # the question is not stored
+        return rows + ([{"weak_match": weak.format("")}] if query.strip() and knowledge.coverage(query) < lessons.WEAK else [])
     gap = lessons.see_question(query, unanswered)
-    return _with_lessons(rows, query, "training", general=2,
-                         **({"weak_match": "Kho có vẻ chưa trả lời được câu này; đã ghi vào danh sách cần bổ sung. Nếu các đoạn trên không trả lời, nói rõ \"chưa có trong kho\"."} if gap else {}))
+    return _with_lessons(rows, query, "training", general=2, **({"weak_match": weak.format("; đã ghi vào danh sách cần bổ sung")} if gap else {}))
 
 
 @tool
@@ -728,7 +727,7 @@ def colorlab_html(source: str, out: str = "", fragment: bool = False) -> dict:
     target = None if not OWN_FILES else Path(out).expanduser() if out else (path.with_name(r["article"]["id"] + (".fragment" if fragment else "") + ".html") if path else None)
     if target is None:
         return {"html": html, "problems": r["problems"], "notes": r["notes"]}
-    target.write_text(html, encoding="utf-8")
+    target.write_text(html, encoding="utf-8", newline="\n")
     return {"path": str(target), "bytes": len(html.encode()), "problems": r["problems"], "notes": r["notes"]}
 
 
@@ -752,11 +751,38 @@ def colorlab_pack(sources: list[str], name: str, repo: str = "", overwrite: bool
     out = colorlab.write_pack(results, repo, name, overwrite=overwrite)
     if out.get("gate") == "failed":
         if index_before is not None:
-            (packs / "index.ts").write_text(index_before, encoding="utf-8")
+            (packs / "index.ts").write_text(index_before, encoding="utf-8", newline="\n")
         if not existed:
             (packs / f"{name}.ts").unlink(missing_ok=True)
         out["rolled_back"] = True
     return out
+
+
+def _slim(schema) -> None:
+    """Drop the "title" that repeats every parameter's name; a parameter that is itself called title stays."""
+    if isinstance(schema, dict):
+        if isinstance(schema.get("title"), str):
+            del schema["title"]
+        for v in schema.values():
+            _slim(v)
+    elif isinstance(schema, list):
+        for v in schema:
+            _slim(v)
+
+
+for _t in mcp._tool_manager._tools.values():
+    _slim(_t.parameters)
+
+HIDDEN: dict = {}  # special tool groups this installation does not show: {group: [tools]}
+
+
+def apply_profile() -> None:
+    """Show only the tools this installation needs (profile.py). A client pays for every description in every conversation."""
+    HIDDEN.clear()
+    for group, names in profile.hidden().items():
+        gone = [n for n in names if mcp._tool_manager._tools.pop(n, None)]
+        if gone:
+            HIDDEN[group] = gone
 
 
 def _in_thread(fn):
@@ -777,6 +803,7 @@ def make_public() -> None:
     global PUBLIC, OWN_FILES
     PUBLIC, OWN_FILES = True, False
     os.environ["SONY_VN_NO_NET"] = "1"
+    os.environ.setdefault("SONY_VN_VOICE", "neutral")  # whatever data it serves, it speaks to everybody
     for name in WRITE_TOOLS:
         mcp._tool_manager._tools.pop(name, None)
     for name, t in mcp._tool_manager._tools.items():  # what is left ignores file paths here
@@ -786,7 +813,7 @@ def make_public() -> None:
     mcp._mcp_server.instructions = (
         WHEN + "tra bằng các tool ở đây trước khi trả lời, đừng trả lời theo trí nhớ.\n\n"
         "**Menu**: get_guidelines(section=\"locked_terms\") → prepare_batch → dịch → check_translation cho từng chuỗi, sửa đến khi ok.\n\n"
-        "**Bài viết, tài liệu**: lookup_prose_term cho thuật ngữ → viết → blog_audit, sửa theo kết quả (Đạt từ 80 điểm) → faq_schema nếu cần JSON-LD.\n\n"
+        "**Bài viết, tài liệu**: get_guidelines(section=\"voice\") cho giọng viết → lookup_prose_term cho thuật ngữ → viết → blog_audit, sửa theo kết quả (Đạt từ 80 điểm) → faq_schema nếu cần JSON-LD.\n\n"
         "**Câu hỏi nhiếp ảnh, giáo án**: search_knowledge → get_knowledge, trả lời theo note và nêu tên note.\n\n"
         "Máy chủ này chỉ đọc và không lưu gì: người dùng sửa bản dịch hay câu văn thì làm theo trong cuộc trò chuyện này, đừng hứa sẽ nhớ cho lần sau.")
 
@@ -795,6 +822,7 @@ def main():
     """stdio (Claude Code, Codex, Gemini CLI, Antigravity) by default; --http for remote clients (ChatGPT developer mode, other MCP hosts)."""
     import argparse
     import sys
+    paths.utf8_console()
     ap = argparse.ArgumentParser()  # prog from argv: sony-alpha-viet-mcp or "alphaskill serve"
     ap.add_argument("--http", action="store_true", help="chạy HTTP thay vì stdio: MCP ở /mcp, REST JSON ở /v1/<tool>")
     ap.add_argument("--host", default="127.0.0.1")
@@ -813,6 +841,7 @@ def main():
         print("Cảnh báo: write tools bị vô hiệu hóa trên non-loopback host", file=sys.stderr)
         make_public()
     if not PUBLIC:
+        apply_profile()
         sync.start_background_pull(DATA, LOCK)
         if a.push:
             import atexit

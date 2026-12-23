@@ -181,6 +181,7 @@ def make_private() -> None:
     tools["citation_checker"].annotations = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
     server.mcp._mcp_server.instructions = server.mcp._mcp_server.instructions.replace(server.FIRST, server.WHEN + (  # the apps cannot read the skill
         'gọi get_guidelines(section="lessons") rồi mới trả lời; người dùng sửa thì gọi record_lesson.'))
+    server.apply_profile()
 
 
 def build_app(url: str, key: str, apps: tuple = ()):

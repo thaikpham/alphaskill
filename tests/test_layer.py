@@ -86,7 +86,7 @@ def old_copy(paths, plugin, data):
     """What version 1.4.0 made: a full copy, then `git init`; everything has the time of the install."""
     shutil.copytree(plugin, data)
     (data / ".git").mkdir()
-    (data / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+    (data / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
     for f in data.rglob("*"):
         os.utime(f, (1_700_000_000, 1_700_000_000))
 
@@ -139,7 +139,7 @@ def test_what_the_plugin_dropped_is_not_taken_for_a_decision(layer):
 def test_full_data_sets_are_left_alone(layer, monkeypatch):
     paths, core, memory, plugin, data = layer
     old_copy(paths, plugin, data)
-    (data / ".git" / "config").write_text('[remote "origin"]\n\turl = x\n')
+    (data / ".git" / "config").write_text('[remote "origin"]\n\turl = x\n', encoding="utf-8")
     assert paths.ensure_data_dir() is None and paths.base_for(data) is None
     (data / ".git" / "config").unlink()
     monkeypatch.setattr(paths, "DATA_SOURCE", "env SONY_VN_DATA")

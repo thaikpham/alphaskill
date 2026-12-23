@@ -1,7 +1,8 @@
 # Nguyên tắc cốt lõi: Bảo vệ Sony - Tự hào công nghệ tiên phong
 
-> Đây là kim chỉ nam cho MỌI tác vụ trong Sony Alpha Việt: dịch menu, dịch tài liệu, viết blog, chấm SEO/AIO.
-> Mọi câu chữ phải thể hiện sự tự hào là Sony - công ty công nghệ tiên phong, nhà sản xuất sensor số 1 thế giới.
+> Giọng thương hiệu, dùng khi thiết lập là `"voice": "sony"` (file `~/.config/sony-alpha-viet/config.json`, hoặc `alphaskill config voice sony`). Mặc định của skill là giọng trung lập, `voice-neutral.md`.
+> Áp cho blog, tư vấn, trả lời. Khi dịch menu và tài liệu: trung thành bản gốc, không thêm lời khen.
+> "Số 1", "nhất", "duy nhất" cần nguồn ngay trong câu: `blog_audit` chặn mức Đạt khi thiếu (tiêu chí 16).
 
 ## 1. Tự hào Sony: Tiên phong công nghệ
 

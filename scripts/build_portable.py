@@ -32,13 +32,12 @@ INDEX = ROOT / "llms.txt"
 RAW = "https://raw.githubusercontent.com/thaikpham/alphaskill/main/"
 API = "https://api.alphacolorlab.com"
 FILES = ["references/glossary-vi.md", "references/sony-menu-terms.md", "references/seo-aio-checklist.md",
-         "references/sony-core-principles.md", "references/writing-style-vi.md", "references/trainer-vi.md",
-         "references/colorlab-vi.md", "references/persona-review.md",
+         "references/voice-neutral.md", "references/sony-core-principles.md", "references/writing-style-vi.md", "references/trainer-vi.md",
          "templates/blog-post-template.md", "templates/faq-schema.json",
          "examples/example-blog-post.md", "examples/example-menu-translation.md"]
 FILE_ROLE = {  # the three root bundles, in the order a reader should open them
     "llms-full.txt": "lõi: vai trò, quy tắc dịch menu và tài liệu, bảng thuật ngữ, ví dụ dịch. Đọc trước",
-    "llms-blog.txt": "thêm cho viết blog SEO/AIO: bảo vệ Sony, checklist, khung bài, FAQ schema",
+    "llms-blog.txt": "thêm cho viết blog SEO/AIO: giọng viết, checklist, khung bài, FAQ schema",
     "llms-knowledge.txt": "thêm cho đào tạo và giáo án: vai trò trainer, kiến thức nền",
 }
 # Tool calls only exist with the MCP server; chat apps get a plain-language note instead.
@@ -378,16 +377,15 @@ def render_full() -> str:
 
 def render_blog() -> str:
     sections = [
-        ("Nguyên tắc bảo vệ Sony", demote(skill_text("references/sony-core-principles.md"), 2)),
+        ("Giọng viết trung lập", demote(skill_text("references/voice-neutral.md"), 2) +
+         f"\nGiọng thương hiệu Sony (chỉ khi người dùng yêu cầu): [sony-core-principles.md]({RAW}portable/knowledge/sony-core-principles.md)\n"),
         ("Checklist SEO và AIO 40 tiêu chí", demote(skill_text("references/seo-aio-checklist.md"), 2)),
         ("Khung bài blog", demote(skill_text("templates/blog-post-template.md"), 2)),
         ("Mẫu JSON-LD Article và FAQPage", json_block("templates/faq-schema.json")),
         ("Ví dụ bài blog", h3_sections(["examples/example-blog-post.md"])),
-        ("Quy tắc đăng ColorLab", demote(skill_text("references/colorlab-vi.md"), 2)),
     ]
     head = header(BLOG.name, "Sony Alpha Việt: viết blog SEO/AIO",
-                  "Quy tắc viết blog SEO/AIO cho Sony Alpha Việt: bảo vệ Sony, checklist 40 tiêu chí, khung bài, "
-                  "FAQ schema, quy tắc đăng ColorLab.",
+                  "Quy tắc viết blog SEO/AIO cho Sony Alpha Việt: giọng viết, checklist 40 tiêu chí, khung bài, FAQ schema.",
                   f"Đọc [llms-full.txt]({RAW}llms-full.txt) trước: bài blog dựa vào vai trò, văn phong và bảng "
                   "thuật ngữ ở đó.")
     return assemble(head, sections)
@@ -479,6 +477,7 @@ def check(files: dict[Path, str]) -> int:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles and pipes: cp1252 has no Vietnamese
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check", action="store_true",
                         help="không ghi file; thoát 1 nếu file trên đĩa khác bản sinh ra")

@@ -45,7 +45,7 @@ def hook(home, event, conversation="ec33ebf9-0cba", env=(), **payload):
     ev = {"hookEventName": event, "conversationId": conversation, "workspacePaths": ["/w"], "transcriptPath": "~/.gemini/antigravity/x.jsonl",
           "modelName": "m", "cwd": "/w", **payload}
     r = subprocess.run(declared["command"], shell=True, cwd=ROOT, input=json.dumps(ev), capture_output=True, text=True, encoding="utf-8",
-                       env={"PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin", "HOME": str(home), **dict(env)})
+                       env={**os.environ, "HOME": str(home), "USERPROFILE": str(home), "UV_PYTHON": sys.executable, **dict(env)})
     assert r.returncode == 0 and not r.stderr
     return json.loads(r.stdout)
 
@@ -97,14 +97,15 @@ def test_tools_loaded_up_front_count_too(tmp_path):
 
 @pytest.mark.parametrize("ev", ["", "[]", '{"hookEventName": "Stop"}', '{"hookEventName": "PostToolUse", "conversationId": "../../x", "toolCall": {}}'])
 def test_unknown_input_is_answered_with_an_empty_object(tmp_path, ev):
-    r = subprocess.run([sys.executable, "hooks/stop.py", "antigravity"], cwd=ROOT, input=ev, capture_output=True, text=True, env={"HOME": str(tmp_path)})
+    r = subprocess.run([sys.executable, "hooks/stop.py", "antigravity"], cwd=ROOT, input=ev, capture_output=True, text=True, encoding="utf-8",
+                       env={**os.environ, "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)})
     assert (r.returncode, r.stdout.strip(), r.stderr) == (0, "{}", "") and not list(tmp_path.iterdir())
 
 
 @pytest.fixture
 def data(tmp_path):
     git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=tmp_path, check=True, capture_output=True)
-    git("init", "-q", "--bare", "-b", "main", "far.git"), git("clone", "-q", "far.git", "data"), (tmp_path / "data/rules.md").write_text("x\n")
+    git("init", "-q", "--bare", "-b", "main", "far.git"), git("clone", "-q", "far.git", "data"), (tmp_path / "data/rules.md").write_text("x\n", encoding="utf-8")
     git("-C", "data", "add", "-A"), git("-C", "data", "commit", "-qm", "x"), git("-C", "data", "push", "-qu", "origin", "HEAD:main")
     return tmp_path / "data"
 
@@ -138,7 +139,7 @@ def test_tools_do_not_wait_for_a_network_that_is_down(data):
 
     from sony_alpha_viet import sync
     subprocess.run(["git", "remote", "set-url", "origin", str(data.parent / "gone.git")], cwd=data, check=True)
-    (data / "rules.md").write_text("y\n")
+    (data / "rules.md").write_text("y\n", encoding="utf-8")
     held = []
 
     class Lock:

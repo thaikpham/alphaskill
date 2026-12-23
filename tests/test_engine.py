@@ -173,7 +173,7 @@ def test_data_dir_resolution_order(tmp_path, monkeypatch):
     import sony_alpha_viet.paths as paths
     cfg = tmp_path / "cfg"
     (cfg / "sony-alpha-viet").mkdir(parents=True)
-    (cfg / "sony-alpha-viet" / "config.json").write_text(_json.dumps({"data": str(tmp_path / "private")}))
+    (cfg / "sony-alpha-viet" / "config.json").write_text(_json.dumps({"data": str(tmp_path / "private")}), encoding="utf-8")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(cfg))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
     monkeypatch.delenv("SONY_VN_DATA", raising=False)

@@ -1,5 +1,8 @@
 """`alphaskill` dispatches to the existing entry points (src/sony_alpha_viet/cli.py)."""
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from sony_alpha_viet import cli, paths
@@ -66,3 +69,11 @@ def test_export_explicit_paths(tmp_path):
 
 def test_build_check_passes():
     assert cli.main(["build", "--check"]) == 0
+
+
+def test_vietnamese_on_a_console_without_vietnamese(tmp_path):
+    """Windows pipes are cp1252: `alphaskill info` used to stop with UnicodeEncodeError there."""
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0", "SONY_VN_DATA": str(ROOT / "data-sample")}
+    for args, word in (([], "giọng viết"), (["info"], "glossary"), (["nothing"], "không có lệnh")):
+        r = subprocess.run([sys.executable, "-m", "sony_alpha_viet.cli", *args], cwd=tmp_path, env=env, capture_output=True)
+        assert word in (r.stdout + r.stderr).decode("utf-8") and b"Traceback" not in r.stderr, args

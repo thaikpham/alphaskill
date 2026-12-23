@@ -1,0 +1,22 @@
+name: Báo lỗi
+description: Không cài được, công cụ báo lỗi, dịch hoặc trả lời sai
+title: "[Lỗi] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issue này **công khai**: đừng dán nội dung mật. Lỗ hổng bảo mật thì báo riêng theo [SECURITY.md](https://github.com/thaikpham/alphaskill/blob/main/SECURITY.md).
+  - type: textarea
+    id: gi
+    attributes:
+      label: Chuyện gì xảy ra?
+      description: Bạn gõ gì, AI trả lời gì, bạn mong thấy gì. Có thông báo lỗi thì chép nguyên văn.
+    validations: { required: true }
+  - type: input
+    id: noi
+    attributes:
+      label: AI, hệ điều hành, phiên bản
+      description: Hỏi AI "alphaskill đang là phiên bản nào?" để biết phiên bản.
+      placeholder: Claude Code, Windows 11, 1.16.0
+    validations: { required: true }

@@ -4,7 +4,13 @@ Rules, a glossary and tools that let an AI translate Sony Alpha camera menus and
 
 **Author:** Pham Khang Thai · **License:** MIT · **Python:** 3.10+
 
+Unofficial community project. Not affiliated with, endorsed or sponsored by Sony. Sony, Alpha (α) and product names are trademarks of their owners.
+
+**Tiếng Việt:** [hướng dẫn cài và bắt đầu](docs/bat-dau.md) · [quyền riêng tư](PRIVACY.md)
+
 ## Quick start
+
+Everything except the chat option needs **git** and [**uv**](https://docs.astral.sh/uv/getting-started/installation/) on your computer; uv brings Python itself. Works on Windows, macOS and Linux.
 
 **Claude Code** (full feature set: translation memory, frame-width checks, Sony `.xls` files):
 
@@ -54,6 +60,13 @@ Read https://raw.githubusercontent.com/thaikpham/alphaskill/main/llms-full.txt a
 
 Everything ships with the public glossary, rules and knowledge notes. Private data is optional (see [Data](#data)).
 
+### Updating and going back
+
+A version is published as a [GitHub Release](https://github.com/thaikpham/alphaskill/releases) after CI passed on Windows, macOS and Linux. What the plugin learned lives outside it, so neither step loses anything.
+
+- **Update:** `claude plugin marketplace update alphaskill` then `claude plugin update sony-alpha-viet@alphaskill`; `codex plugin marketplace upgrade` then add the plugin again; `gemini extensions update sony-alpha-viet`; in Antigravity uninstall and install again.
+- **Go back to a version:** remove the marketplace, then add it with a tag: `claude plugin marketplace add "thaikpham/alphaskill#v1.16.0"`, `codex plugin marketplace add thaikpham/alphaskill --ref v1.16.0`, `gemini extensions install https://github.com/thaikpham/alphaskill --ref v1.16.0`.
+
 ## What it does
 
 | Mode | Input | Output |
@@ -63,7 +76,7 @@ Everything ships with the public glossary, rules and knowledge notes. Private da
 | C · Blog (SEO + AIO) | A keyword and an audience, or a finished draft | Post with TL;DR, comparison table, FAQ, JSON-LD; a 40-point score and a fix list |
 | D · Trainer | Student questions, lesson plans | Answers from a photography knowledge base, lesson plans, exercises |
 
-One source of truth feeds every surface: the rules and workflow in [`skills/sony-alpha-viet/`](skills/sony-alpha-viet/), the data in a data folder (public subset: [`data-sample/`](data-sample/)), and the Python engine in [`src/sony_alpha_viet/`](src/sony_alpha_viet/), an MCP server with 47 tools and 3 prompts (`translate_menu`, `write_blog`, `audit_post`). The chat bundles (`llms-*.txt`, `portable/`) are generated from the same skill and data, so every AI reads the same rules.
+One source of truth feeds every surface: the rules and workflow in [`skills/sony-alpha-viet/`](skills/sony-alpha-viet/), the data in a data folder (public subset: [`data-sample/`](data-sample/)), and the Python engine in [`src/sony_alpha_viet/`](src/sony_alpha_viet/), an MCP server with 49 tools (35 shown unless you turn on the special groups, see [Settings](#settings)) and 3 prompts (`translate_menu`, `write_blog`, `audit_post`). The chat bundles (`llms-*.txt`, `portable/`) are generated from the same skill and data, so every AI reads the same rules.
 
 ## Pick a surface
 
@@ -83,6 +96,19 @@ Real Sony translation projects need Claude Code, Codex, Antigravity or Gemini CL
 - **Public API:** `https://api.alphacolorlab.com` is read-only, needs no account and serves `data-sample/`. `GET /v1` lists the version, data counts and the 28 read-only tools; call a tool with `GET /v1/lookup_term?text=Focus%20Area` or `POST /v1/check_translation` with `{"en": "Focus Area", "vi": "Vùng lấy nét"}`. MCP clients add `https://api.alphacolorlab.com/mcp`. Limits: 60,000 characters and 3,000 lines per post, 2,000 characters per other field, 100 `items` per batch, about 300 lookups or 50 audits of an ordinary post a minute per address (413 and 429 beyond that). The limits do not apply to an installed copy.
 - **ChatGPT, Gemini and Claude apps with your own memory:** `alphaskill serve --login https://your-host` runs the server on your machine behind a login, so the data stays there. Who can connect it today, and how: [portable/README.md](portable/README.md#ứng-dụng-web-và-điện-thoại-kèm-công-cụ).
 
+## Settings
+
+Two optional settings in `~/.config/sony-alpha-viet/config.json`, or `alphaskill config` from a clone. You can also ask the assistant to change the file for you.
+
+```json
+{"voice": "neutral", "tools": "xls,obsidian"}
+```
+
+- **`voice`** decides how posts, advice and answers sound. `neutral` (default) sides with the reader: weak points are named, brands are compared by facts, "best" and "number one" need a source. `sony` is the brand voice for people who write for Sony ([`sony-core-principles.md`](skills/sony-alpha-viet/references/sony-core-principles.md)). It takes effect at once. Menu and document translation follow the original in both.
+- **`tools`** shows special tool groups: `xls` (Sony `*_TranslationCheck_VN.xls` files), `colorlab` (posts for alphacolorlab.com), `obsidian` (vault sync, on by itself when `"vault"` is set), `docs` (Sony PDFs and Help Guides), or `all`. Hidden groups keep the assistant's context short. Open a new session after changing it.
+
+If `"data"` or `$SONY_VN_DATA` points to a complete data set of your own (not the small folder the plugin creates), the defaults are `sony` and `all`.
+
 ## The `alphaskill` command
 
 One command runs everything outside a chat window. From a clone:
@@ -100,6 +126,7 @@ uv run alphaskill
 | `alphaskill serve [--http] [--read-only] [--login URL] [--port P]` | MCP server. stdio for Claude Code, Codex, Antigravity and Gemini CLI (`--push` saves and pushes the memory every minute); `--http` serves MCP at `/mcp` and REST at `/v1/<tool>`; `--login` serves your own data to the web apps, behind a login |
 | `alphaskill eval [--ai claude\|gpt\|gemini]` | Does the skill help? Same questions with and without it, made from your own corrections. Calls the real model and counts against your plan |
 | `alphaskill info` | Which data folder is in use, and its glossary, rule, memory and knowledge counts |
+| `alphaskill config [voice\|tools VALUE]` | Show or change the writing voice and the tool groups ([Settings](#settings)) |
 | `alphaskill agent "request"` | Local Llama agent with the MCP tools (see below) |
 | `alphaskill review-pairs FOLDER OUT.xlsx MAPPING.json` | Collapse a set of `*_VN.xls` files into one sheet of unique English \| Vietnamese pairs for human review |
 | `alphaskill obsidian export \| import [--apply] \| audit NOTE` | Sync terms and knowledge notes with an Obsidian vault; score a blog note |
@@ -121,7 +148,7 @@ Defaults to Ollama `llama3.2:3b` with a small read/check tool set. `--base-url` 
 ## Using it at scale
 
 1. **Whole Sony file sets, not single strings.** `xls_review(folder)` scores every row of every `*TranslationCheck_VN.xls` in a folder (rule errors, frame overflow, locked terms, drift from memory, the same English translated differently) and can export all findings to CSV. `prepare_batch` pulls memory matches and glossary terms for a list of strings in one call. `xls_write` fills only the AN/AU/AV columns of a copy, keeps every other byte, and never overwrites the original. `xls_apply_agreed` applies an agreed-terms table to a whole folder.
-2. **Four-persona cross-check before delivery.** Menu translation runs four reviewer personas as sub-agents (Sony Vietnam product specialist, photo-media editor, long-time Alpha user, multi-brand photographer). Changes need 3 of 4 votes; locked terms and user-approved memory win. Workflow and prompts: [`persona-review.md`](skills/sony-alpha-viet/references/persona-review.md), [`templates/persona-review/`](skills/sony-alpha-viet/templates/persona-review/).
+2. **Four-persona cross-check before delivery to Sony.** Work on Sony file sets runs four reviewer personas as sub-agents (Sony Vietnam product specialist, photo-media editor, long-time Alpha user, multi-brand photographer). Changes need 3 of 4 votes; locked terms and user-approved memory win. Workflow and prompts: [`persona-review.md`](skills/sony-alpha-viet/references/persona-review.md), [`templates/persona-review/`](skills/sony-alpha-viet/templates/persona-review/).
 3. **Human review on unique pairs only.** `alphaskill review-pairs` turns thousands of rows into one sheet a team can edit, plus a mapping from each pair to its rows, so the team's edits can be applied back to every file.
 4. **Every approved fix is reused.** `record_term`, `remember_translation`, `ban_term` and `keep_english` store decisions; `learn` turns repeated corrections into replacement rules; `commit_memory` commits the data folder to git so every change has history; `consistency_report` lists strings that drifted into several translations.
 5. **Corrections stick in every mode.** `record_lesson` keeps what you changed in posts, documents and lessons, with the reason; confirmed lessons come back with later lookups and audits, and a corrected sentence, or a replacement you made in two different sentences, is flagged when it reappears. The server also logs questions the notes could not answer and checklist items first drafts keep missing; `review_lessons` shows both. In Claude Code, Codex, Antigravity and Gemini CLI a hook reminds the assistant once if you corrected something and nothing was saved (`SONY_VN_REMIND=0` turns it off).
@@ -147,7 +174,7 @@ Blog teams get the same leverage: `blog_audit` scores a draft on all 40 checklis
 
 21 tools write data or touch local files. They are removed with `--read-only`, on any non-loopback host, and on the public API, which leaves 28.
 
-- `check_translation`: leftover English, banned words, clipped abbreviations, `${v1}` variables and `<cE660>` icons, consistency with memory, and on-screen width measured with font metrics (Liberation Sans by default, `SONY_VN_FONT` to override). Width is an estimate; Sony's own tool has the final say.
+- `check_translation`: numbers that changed, a lost "not", opposites ("Enable" → "Tắt"), missing accents, text left in English, leftover English words, banned words, clipped abbreviations, `${v1}` variables and `<cE660>` icons, consistency with memory, and on-screen width measured with font metrics (Liberation Sans by default, `SONY_VN_FONT` to override). Width is an estimate; Sony's own tool has the final say.
 - `ingest_docs` loads Sony Vietnamese PDFs/DOCX, converts legacy VNI fonts to Unicode and drops duplicates; `ingest_helpguide` loads an English Help Guide from its index URL. `search_docs` then shows how Sony itself phrased something.
 
 ## Data
@@ -180,7 +207,7 @@ uv run alphaskill check
 ```
 
 - Edit rules in `skills/sony-alpha-viet/` and data in `data-sample/` (or the private folder, then `alphaskill export`). Never edit `llms-*.txt` or `portable/knowledge/` by hand: `alphaskill build` regenerates them and `alphaskill build --check` fails when they are stale.
-- CI runs ruff, the test suite on Python 3.10 and 3.13, and checks that the generated bundles are current.
+- CI runs ruff and the test suite on Linux (Python 3.10 and 3.13), Windows and macOS, and checks that the generated bundles are current. After it passes on `main`, `release.yml` tags the version and publishes it. `api.yml` asks the public API known questions after each deploy and four times a day.
 - The public API runs on a Cloudflare Worker + Container (`wrangler.jsonc`, `worker/index.ts`, `Dockerfile`), deployed on every push to `main`. The container runs `sony-alpha-viet-mcp --http --read-only` on `data-sample/`. `api/index.py` + `vercel.json` are the old Vercel setup.
 - A Claude Code hook (`scripts/claude_hook.py`) blocks committing private data (PDF, XLSX, `tm.jsonl`, `LEARNING_LOG.md`, `knowledge/` outside `data-sample/`) to this repo and rebuilds `portable/` after skill edits.
-- Guide for AI agents reading the repo: [AGENTS.md](AGENTS.md), [llms.txt](llms.txt). Changes: [CHANGELOG.md](CHANGELOG.md).
+- Guide for AI agents reading the repo: [AGENTS.md](AGENTS.md), [llms.txt](llms.txt). Changes: [CHANGELOG.md](CHANGELOG.md). Privacy: [PRIVACY.md](PRIVACY.md). Security: [SECURITY.md](SECURITY.md).
