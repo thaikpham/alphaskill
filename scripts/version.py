@@ -20,10 +20,12 @@ PLACES = {
     ".claude-plugin/plugin.json": r'("version": ")([^"]+)(")',
     ".claude-plugin/marketplace.json": r'("version": ")([^"]+)(")',
     ".codex-plugin/plugin.json": r'("version": ")([^"]+)(")',
+    ".antigravity-plugin/plugin.json": r'("version": ")([^"]+)(")',
     "gemini-extension.json": r'("version": ")([^"]+)(")',
     "uv.lock": r'(name = "sony-alpha-viet"\nversion = ")([^"]+)(")',
 }
-SHIPPED = ("src/", "skills/", "data-sample/", "hooks/", ".claude-plugin/", ".codex-plugin/", ".mcp.json", "GEMINI.md", "gemini-extension.json", "pyproject.toml", "uv.lock")
+SHIPPED = ("src/", "skills/", "data-sample/", "hooks/", "hooks.json", ".claude-plugin/", ".codex-plugin/", ".antigravity-plugin/", ".mcp.json", "mcp_config.json",
+           "GEMINI.md", "gemini-extension.json", "pyproject.toml", "uv.lock")
 
 
 def find(name: str, text: str) -> str:

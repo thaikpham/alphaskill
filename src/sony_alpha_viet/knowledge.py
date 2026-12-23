@@ -2,11 +2,11 @@
 Searchable from MCP (accent-insensitive, ranked by section) and mirrored into the Obsidian vault by obsidian.py."""
 from __future__ import annotations
 
+import copy
 import difflib
 import hashlib
 import math
 import re
-import unicodedata
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
@@ -34,8 +34,7 @@ def _files(data: Path | None = None) -> dict[str, Path]:
 
 def fold(text: str) -> str:
     """NFC, lower, no diacritics, đ→d: 'Khẩu độ' and 'khau do' fold to the same string."""
-    t = unicodedata.normalize("NFD", core.nfc(text).lower().replace("đ", "d"))
-    return re.sub(r"\s+", " ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()
+    return re.sub(r"\s+", " ", core.no_marks(core.nfc(text).lower().replace("đ", "d"))).strip()
 
 
 # Words that say nothing about the topic, folded (one spelling can stand for several words)
@@ -106,14 +105,21 @@ def _summary(body: str) -> str:
     return s if len(s) <= 200 else s[:199] + "…"
 
 
+_READ: dict = {}  # file -> ((time, size), note): parsing 50 notes again for every question takes 140 ms
+
+
 def load(data: Path | None = None) -> list[dict]:
     """Every note: {path (posix, relative to knowledge/), title, props, body, summary, sections: [{heading, text}]}."""
     notes = []
     for rel, f in sorted(_files(data).items(), key=lambda x: PurePosixPath(x[0])):
-        props, body = split_note(f.read_text(encoding="utf-8"))
-        title = str(props.get("title") or f.stem)
-        notes.append({"path": rel, "title": title, "props": props, "body": body,
-                      "summary": _summary(body), "sections": _sections(title, body)})
+        st = f.stat()
+        seen, n = _READ.get(f, (None, None))
+        if seen != (st.st_mtime_ns, st.st_size):
+            props, body = split_note(f.read_text(encoding="utf-8"))
+            title = str(props.get("title") or f.stem)
+            n = {"title": title, "props": props, "body": body, "summary": _summary(body), "sections": _sections(title, body)}
+            _READ[f] = (st.st_mtime_ns, st.st_size), n
+        notes.append({"path": rel, **n, "props": copy.deepcopy(n["props"]), "sections": [dict(s) for s in n["sections"]]})
     return notes
 
 

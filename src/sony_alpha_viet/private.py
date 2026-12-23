@@ -16,7 +16,6 @@ import json
 import os
 import secrets
 import sys
-import threading
 import time
 from urllib.parse import urlsplit
 
@@ -29,7 +28,7 @@ from mcp.types import ToolAnnotations
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
-from . import paths, server, sync
+from . import api, paths, server, sync
 
 KEY_FILE = paths.CONFIG.with_name("login.key")
 # Where each app takes the user back to after the login (Google: developers.google.com/connected-apps/mcp/oauth).
@@ -198,25 +197,7 @@ def build_app(url: str, key: str, apps: tuple = ()):
                                      client_registration_options=ClientRegistrationOptions(enabled=True, valid_scopes=[SCOPE], default_scopes=[SCOPE]))
     mcp._auth_server_provider, mcp._token_verifier = login, ProviderTokenVerifier(login)
     mcp.custom_route("/login", methods=["GET", "POST"])(login.page)
-    return mcp.streamable_http_app()
-
-
-def keep_in_step(data, lock, every: int = 60) -> threading.Thread:
-    """The apps never say that a conversation is over, so save and push what was learned every minute, and pull every ten."""
-    def run():
-        n = 0
-        while True:
-            time.sleep(every)
-            n += 1
-            with lock:
-                done = sync.end(data)
-            if n % 10 == 0:
-                done = sync.pull(data, lock)
-            if not done["ok"]:
-                print(f"sony-alpha-viet: chưa đồng bộ được bộ nhớ: {done.get('why')}", file=sys.stderr)
-    t = threading.Thread(target=run, daemon=True)
-    t.start()
-    return t
+    return api.BodyLimit(mcp.streamable_http_app(), 2_000_000)  # the login page is open to everybody
 
 
 def serve(url: str, host: str, port: int, apps: tuple = ()) -> None:
@@ -227,5 +208,5 @@ def serve(url: str, host: str, port: int, apps: tuple = ()) -> None:
         print(f"Khóa đăng nhập (chỉ hiện lần này, lưu ở {KEY_FILE}):\n\n    {key}\n", file=sys.stderr)
     print(f"Địa chỉ nối trong ứng dụng: {url.rstrip('/')}/mcp", file=sys.stderr)
     sync.start_background_pull(server.DATA, server.LOCK)
-    keep_in_step(server.DATA, server.LOCK)
+    sync.keep_in_step(server.DATA, server.LOCK)
     uvicorn.run(app, host=host, port=port, log_level="warning")

@@ -466,8 +466,11 @@ def main():
     au.add_argument("path")
     au.add_argument("--keyword", default="")
     a = ap.parse_args()
-    store = core.Store()
-    out = export(store) if a.cmd == "export" else import_all(store, a.apply) if a.cmd == "import" else audit_note(a.path, a.keyword)
+    if a.cmd == "import":
+        with paths.exclusive(core.DATA):  # an open session may be saving right now
+            out = import_all(core.Store(), a.apply)
+    else:
+        out = export(core.Store()) if a.cmd == "export" else audit_note(a.path, a.keyword)
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)
     print()
 

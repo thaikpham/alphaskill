@@ -7,7 +7,7 @@ import hashlib
 import re
 import uuid
 
-from . import learning, sync
+from . import learning, paths, sync
 from .core import (DATA, DRAFT, ICON_PREFIX_RE, TOKEN_RE, Store, _append, _key, effective_layout, fit, is_approved, is_draft, nfc,
                    rule_in_scope, substitute)
 
@@ -19,10 +19,8 @@ def _now():
 
 
 def _log(line: str):
-    if not LOG.exists():
-        LOG.write_text("# Nhật ký tự học\n\n", encoding="utf-8")
-    with open(LOG, "a", encoding="utf-8") as f:
-        f.write(f"- {_now()} - {line}\n")
+    with paths.exclusive(DATA), open(LOG, "a", encoding="utf-8") as f:
+        f.write(("" if f.tell() else "# Nhật ký tự học\n\n") + f"- {_now()} - {line}\n")
 
 
 def record_term(store: Store, en: str, vi: str, short: str = "", note: str = "", locked: bool = True) -> dict:

@@ -7,7 +7,13 @@ import { DurableObject } from "cloudflare:workers";
 
 interface Env {
   API: DurableObjectNamespace<ApiContainer>;
+  LIMIT: RateLimit;
 }
+
+const MOST_BYTES = 400_000; // same as BodyLimit in src/sony_alpha_viet/api.py
+
+const later = (status: number, seconds: number, error: string) =>
+  Response.json({ error }, { status, headers: { "retry-after": String(seconds), "access-control-allow-origin": "*" } });
 
 const PORT = 8080;
 const IDLE_MS = 15 * 60 * 1000; // stop the container after 15 idle minutes
@@ -62,22 +68,32 @@ export class ApiContainer extends DurableObject<Env> {
       await this.ensureRunning();
     } catch (e) {
       console.error(e);
-      return new Response("API đang khởi động, thử lại sau vài giây.", {
-        status: 503,
-        headers: { "retry-after": "5", "content-type": "text/plain; charset=utf-8" },
-      });
+      return later(503, 5, "API đang khởi động, thử lại sau vài giây.");
     }
     const url = new URL(request.url);
     url.protocol = "http:";
     url.host = "container";
     const forwarded = new Request(url, request);
     forwarded.headers.delete("host");
-    return this.ctx.container!.getTcpPort(PORT).fetch(forwarded);
+    try {
+      return await this.ctx.container!.getTcpPort(PORT).fetch(forwarded);
+    } catch (e) {
+      // The server ends itself when one call holds it for 30 s (api.py, _alive); the next request starts it again.
+      console.error("container stopped answering", e);
+      return later(503, 5, "API vừa khởi động lại, thử lại sau vài giây.");
+    }
   }
 }
 
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
+    const bytes = Number(request.headers.get("content-length") ?? 0);
+    if (bytes > MOST_BYTES) return later(413, 60, `Tối đa ${MOST_BYTES / 1000} KB mỗi yêu cầu.`);
+    // Per caller and per Cloudflare location. A long post costs more than a lookup. ChatGPT, Claude and Gemini call from a few
+    // addresses for many people, hence a generous limit (wrangler.jsonc).
+    const who = request.headers.get("cf-connecting-ip") ?? "unknown";
+    const { success } = await env.LIMIT.limit({ key: who, delta: 1 + Math.floor(bytes / 5_000) }).catch(() => ({ success: true }));
+    if (!success) return later(429, 60, "Quá nhiều yêu cầu, thử lại sau một phút.");
     return env.API.getByName("api").fetch(request);
   },
 } satisfies ExportedHandler<Env>;

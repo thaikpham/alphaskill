@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.13.0 — 2026-12-23
+- Không mất bản dịch khi mở nhiều phiên: mỗi lần ghi đều khóa thư mục dữ liệu và đọc lại phần phiên khác vừa ghi. Khóa đồng bộ nay chạy cả trên Windows.
+- File dữ liệu hỏng không còn làm máy chủ không khởi động được: giữ bản hỏng ở `<tên file>.broken-<giờ>`, bỏ đúng những dòng hỏng, lấy lại file JSON từ lần commit tốt gần nhất, và báo ngay đầu phiên.
+- Thư mục dữ liệu có sẵn nhưng trống (repo riêng vừa clone) nay dùng thuật ngữ của plugin; trước đây chạy với 0 thuật ngữ mà không báo.
+- `colorlab_article`, `colorlab_html` và `colorlab_pack` không còn treo khi bài có dòng hashtag (`#SonyAlpha`) hoặc gạch đầu dòng trống.
+- API công khai: một yêu cầu không còn làm nghẽn mọi người. Có giới hạn kích thước (413) và số lần gọi mỗi phút (429), các lượt gọi chạy song song, và máy chủ tự khởi động lại nếu bị treo 30 giây.
+- `search_knowledge` nhanh gấp ba: ghi chú chỉ đọc lại khi file đổi.
+
+## 1.12.0 — 2026-12-22
+- Gói cho Antigravity CLI (`agy`), nơi tài khoản Google cá nhân dùng Gemini từ tháng 6/2026: `agy plugin install https://github.com/thaikpham/alphaskill`. Đủ công cụ, chung bộ nhớ, có tự học.
+  - Nhắc ghi lại khi người dùng vừa sửa: hook ghi tên công cụ sau mỗi lần gọi và đối chiếu ở cuối lượt.
+  - Antigravity không báo khi phiên kết thúc, nên máy chủ tự lưu và đẩy bộ nhớ mỗi phút và khi dừng: `sony-alpha-viet-mcp --push`.
+- Khi mạng hỏng, việc tự đẩy bộ nhớ không còn bắt công cụ phải chờ (cả ở `alphaskill serve --login`).
+- Hướng dẫn ghi rõ Gemini CLI nay chỉ nhận gói Code Assist doanh nghiệp hoặc API key trả phí.
+
 ## 1.11.0 — 2026-12-22
 - Chạy trên cả ba AI: Claude, GPT (Codex) và Gemini (Gemini CLI), chung một bộ nhớ trên cùng máy.
   - Codex: thêm `.codex-plugin/`. Trước đây cài được nhưng máy chủ công cụ không khởi động, vì Codex không thay biến đường dẫn trong tham số.

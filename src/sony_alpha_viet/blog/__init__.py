@@ -1,6 +1,7 @@
 """Blog/doc mode tools: slugify, word count, prose term lookup, style lint, SEO audit, FAQ schema."""
 from __future__ import annotations
 
+import bisect
 import json
 import re
 import unicodedata
@@ -156,38 +157,13 @@ BANNED_PROSE = [
 ]
 
 
-def _strip_special_regions(text: str) -> tuple[str, dict]:
-    """Return (stripped text, {region_id: (start, end)}) for code/inline/urls to skip checks."""
-    regions = {}
-
-    # Fenced code blocks
-    for m in re.finditer(r"```.*?```", text, re.DOTALL):
-        rid = f"code_{len(regions)}"
-        regions[rid] = (m.start(), m.end())
-
-    # Inline code
-    for m in re.finditer(r"`[^`]+`", text):
-        if not any(m.start() >= r[0] and m.end() <= r[1] for r in regions.values()):
-            rid = f"inline_{len(regions)}"
-            regions[rid] = (m.start(), m.end())
-
-    # URLs
-    for m in re.finditer(r"https?://[^\s\)\]>\"']+", text):
-        if not any(m.start() >= r[0] and m.end() <= r[1] for r in regions.values()):
-            rid = f"url_{len(regions)}"
-            regions[rid] = (m.start(), m.end())
-
-    # Markdown table rows
-    for m in re.finditer(r"^\|[^|]*\|.*$", text, re.MULTILINE):
-        if not any(m.start() >= r[0] and m.end() <= r[1] for r in regions.values()):
-            rid = f"table_{len(regions)}"
-            regions[rid] = (m.start(), m.end())
-
-    return text, regions
-
-def _is_in_region(pos: int, regions: dict) -> bool:
-    """Check if position is inside any protected region."""
-    return any(r[0] <= pos < r[1] for r in regions.values())
+def _protected(text: str) -> bytearray:
+    """1 for every character inside code, a link address or a table row: style rules do not apply there."""
+    inside = bytearray(len(text))
+    for rx in (r"```.*?```", r"`[^`]+`", r"https?://[^\s\)\]>\"']+", r"(?m:^)\|[^|\n]*\|[^\n]*"):
+        for m in re.finditer(rx, text, re.DOTALL):
+            inside[m.start():m.end()] = b"\1" * (m.end() - m.start())
+    return inside
 
 
 REDUPLICATIVES = {"từ", "song", "dần", "đâu", "ai", "gì", "nhiều", "lâu", "xa", "mãi", "đều", "khác", "mỗi", "cùng", "nhè", "vừa", "tận"}
@@ -197,15 +173,17 @@ def style_lint(text: str) -> dict:
     """Lint for style issues: AI-sounding phrases, passive voice, sentence length, etc."""
     issues = []
     ai_phrases = _load_ai_sounding_phrases()
-    _, protected_regions = _strip_special_regions(text)
+    breaks = [i for i, c in enumerate(text) if c == "\n"]
+    line_of = lambda pos: bisect.bisect_left(breaks, pos) + 1
+    protected = _protected(text)
 
     # Check for AI-sounding phrases
     for phrase in ai_phrases:
         pattern = re.compile(re.escape(phrase), re.IGNORECASE)
         for match in pattern.finditer(text):
-            if _is_in_region(match.start(), protected_regions):
+            if protected[match.start()]:
                 continue
-            line_no = text[:match.start()].count("\n") + 1
+            line_no = line_of(match.start())
             issues.append({
                 "type": "ai_sounding",
                 "match": phrase,
@@ -215,9 +193,9 @@ def style_lint(text: str) -> dict:
 
     # Check for passive voice: "được ... bởi"
     for match in re.finditer(r"được\s+\w+\s+bởi", text):
-        if _is_in_region(match.start(), protected_regions):
+        if protected[match.start()]:
             continue
-        line_no = text[:match.start()].count("\n") + 1
+        line_no = line_of(match.start())
         issues.append({
             "type": "passive",
             "match": match.group(0),
@@ -227,10 +205,10 @@ def style_lint(text: str) -> dict:
 
     # Em dash, or spaced en dash, as a clause connector; unspaced en dash is a range (F8–F11, 5–15s)
     for match in re.finditer(r"—|(?<= )–(?= )", text):
-        if _is_in_region(match.start(), protected_regions):
+        if protected[match.start()]:
             continue
         if text[max(0, match.start() - 2):match.start()].strip() or text[match.end():match.end() + 2].strip():
-            line_no = text[:match.start()].count("\n") + 1
+            line_no = line_of(match.start())
             issues.append({
                 "type": "dash",
                 "match": match.group(0),
@@ -239,14 +217,14 @@ def style_lint(text: str) -> dict:
             })
 
     # Check for "không phải...mà là" and "không chỉ...mà còn" patterns
-    for match in re.finditer(r"không\s+(?:phải|chỉ)\s*(?:là)?\s*[^.!?]*?\s+mà\s+(?:là|còn)\s+", text, re.IGNORECASE):
-        if _is_in_region(match.start(), protected_regions):
+    for match in re.finditer(r"không\s+(?:phải|chỉ)\b[^.!?]{0,300}?\smà\s+(?:là|còn)\s", text, re.IGNORECASE):
+        if protected[match.start()]:
             continue
         # Skip if this is part of the brand closer "Chọn Sony không chỉ"
         start_context = max(0, match.start() - 50)
         if "Chọn Sony không chỉ" in text[start_context:match.start() + 100]:
             continue
-        line_no = text[:match.start()].count("\n") + 1
+        line_no = line_of(match.start())
         issues.append({
             "type": "not_x_but_y",
             "match": match.group(0)[:40],
@@ -255,8 +233,8 @@ def style_lint(text: str) -> dict:
         })
 
     # Check for "Việc " at start of sentence
-    for match in re.finditer(r"(?:^|\n)\s*Việc\s+", text):
-        line_no = text[:match.start()].count("\n") + 1
+    for match in re.finditer(r"(?:^|\n)[ \t]*Việc\s+", text):
+        line_no = line_of(match.start())
         issues.append({
             "type": "viec_prefix",
             "match": "Việc",
@@ -293,7 +271,7 @@ def style_lint(text: str) -> dict:
     for match in re.finditer(r"\b(\w+)\s+\1\b", text):
         if match.group(1).lower() in REDUPLICATIVES:
             continue
-        line_no = text[:match.start()].count("\n") + 1
+        line_no = line_of(match.start())
         issues.append({
             "type": "doubled",
             "match": match.group(0),
@@ -303,7 +281,7 @@ def style_lint(text: str) -> dict:
 
     # Check decimal point in prose numbers (not in f/2.8, 0.3EV, version)
     for match in re.finditer(r"\b(\d+)\.(\d+)\s+(stop|f/)", text):
-        line_no = text[:match.start()].count("\n") + 1
+        line_no = line_of(match.start())
         issues.append({
             "type": "decimal_point",
             "match": match.group(0),
@@ -314,7 +292,7 @@ def style_lint(text: str) -> dict:
     # Banned prose terms (glossary-vi.md, writing-style-vi.md)
     for rx, hint in BANNED_PROSE:
         for match in re.finditer(rx, text, re.IGNORECASE):
-            issues.append({"type": "terminology", "match": match.group(0), "line": text[:match.start()].count("\n") + 1, "hint": hint})
+            issues.append({"type": "terminology", "match": match.group(0), "line": line_of(match.start()), "hint": hint})
 
     # Count [cần xác minh] markers
     verify_count = len(re.findall(r"\[cần xác minh\]", text))
@@ -469,7 +447,7 @@ def seo_audit(markdown: str, primary_keyword: str = "", secondary_keywords: Opti
             f"Sinh lại bằng faq_schema(), đặt khối JSON-LD cuối bài (còn thiếu: {', '.join(missing) or 'sửa lỗi cú pháp'})")
 
     # 20. images
-    imgs = re.findall(r"!\[([^\]]*)\]\(([^)]+)\)", prose)
+    imgs = re.findall(r"!\[([^\[\]]*)\]\(([^)\[]+)\)", prose)
     no_alt = [src for alt, src in imgs if not alt.strip()]
     add(20, "Ảnh có alt text", "N/A" if not imgs else ("Đạt" if not no_alt else "Chưa đạt"), f"{len(imgs)} ảnh, {len(no_alt)} thiếu alt", "Thêm alt mô tả tiếng Việt")
 

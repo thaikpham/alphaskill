@@ -6,13 +6,16 @@ import difflib
 import json
 import os
 import re
+import subprocess
+import sys
+import time
 import unicodedata
 from collections import defaultdict
 
 from . import merge
-from .paths import DATA, base_for
+from .paths import DATA, base_for, exclusive
 
-TOKEN_RE = re.compile(r"<c[0-9A-Fa-f]+>|\$\{[^}]*\}")
+TOKEN_RE = re.compile(r"<c[0-9A-Fa-f]+>|\$\{[^{}]*\}")
 ICON_PREFIX_RE = re.compile(r"^((?:<c[0-9A-Fa-f]+>\s*)*)(.*)$", re.S)
 VI_CHARS = re.compile(r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]", re.I)
 NON_LATIN = re.compile(r"[^\x00-\u024f\u1e00-\u1eff]")
@@ -31,24 +34,134 @@ def nfc(s: str | None) -> str:
     return unicodedata.normalize("NFC", s or "")
 
 
+class _Marks(dict):
+    """For str.translate: every character stays, except accents. Filled as characters turn up."""
+    def __missing__(self, c):
+        self[c] = None if unicodedata.category(chr(c)) == "Mn" else c
+        return self[c]
+
+
+_MARKS = _Marks()
+
+
+def no_marks(s: str) -> str:
+    """Without accents (đ stays). Every search and audit does this to all its text, so it has to be quick."""
+    return unicodedata.normalize("NFD", s).translate(_MARKS)
+
+
+# What a row must have for the engine to use it; a file edited by hand or cut off by a crash may lack it.
+FIELDS = {"glossary.json": ("en", "vi"), "tm.jsonl": ("en", "vi"), "keep_english.json": ("term",),
+          "feedback.jsonl": ("en", "wrong", "right"), "lessons.jsonl": ("id", "mode", "topic", "before", "after", "why", "by", "status"), "observations.jsonl": ("id", "time", "kind", "key")}
+REPAIRED: list = []  # damaged files this process found and mended: the user has to know (data_info, get_guidelines)
+
+
+def _good(name, row) -> bool:
+    need = FIELDS.get(name, ())
+    return isinstance(row, dict) and all(k in row for k in need) and (not need or isinstance(row[need[0]], str))
+
+
+def _parse(name, text, default):
+    """File content, or ValueError when any part of it is unusable."""
+    obj = merge.parse(name, text)
+    if type(obj) is not type(default) or isinstance(obj, list) and not all(_good(name, x) for x in obj):
+        raise ValueError(f"{name}: sai cấu trúc")
+    return obj
+
+
 def _load(name, default, root=None):
     p = (root or DATA) / name
-    if not p.exists():
+    try:
+        return _parse(name, p.read_text(encoding="utf-8-sig"), default)  # -sig: Windows Notepad puts a mark in front
+    except FileNotFoundError:
         return default
-    if name.endswith(".jsonl"):
-        return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
-    return json.loads(p.read_text(encoding="utf-8"))
+    except ValueError:
+        if root and root != DATA:
+            raise  # the plugin's own data: a broken release, nothing to mend here
+        with exclusive(DATA):  # maybe git was just writing it: look again when nobody is
+            return _mend(name, default, p)
+
+
+def _mend(name, default, p):
+    """A damaged data file must never stop the server or be overwritten: keep it next to the mended one."""
+    text = p.read_text(encoding="utf-8-sig", errors="replace")
+    try:
+        return _parse(name, text, default)
+    except ValueError:
+        pass
+    if name.endswith(".jsonl"):  # one item per line: only the damaged lines are lost. After a git conflict both sides stay
+        lines = [x for x in text.splitlines() if x.strip()]
+        kept = [x for x in lines if not re.match(r"(<{7}|={7}|>{7}|\|{7})( |$)", x)]
+        if len(kept) < len(lines):
+            kept = list(dict.fromkeys(kept))
+        got = []
+        for line in kept:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if _good(name, row):
+                got.append(row)
+        how = f"giữ {len(got)} dòng, bỏ {len(kept) - len(got)} dòng hỏng"
+    else:
+        got, how = _from_git(name, default, p.parent)
+    copy_ = p.with_name(f"{name}.broken-{time.strftime('%Y%m%d-%H%M%S')}")
+    try:
+        copy_.write_bytes(p.read_bytes())
+        _save(name, got)
+    except OSError:  # read-only folder: go on with what could be read
+        copy_ = p
+    REPAIRED.append({"file": name, "done": how, "damaged_copy": str(copy_)})
+    print(f"sony-alpha-viet: {name} bị hỏng, đã sửa: {how}. Bản hỏng: {copy_}", file=sys.stderr)
+    return got
+
+
+def _from_git(name, default, folder):
+    """The last good version of a JSON file, or both sides of an unfinished merge put together."""
+    def git(*a):
+        try:
+            r = subprocess.run(["git", *a], cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=20, stdin=subprocess.DEVNULL)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            return ""
+        return r.stdout if r.returncode == 0 else ""
+
+    def version(rev):
+        try:
+            return _parse(name, git("show", f"{rev}:./{name}") or "?", default)
+        except ValueError:
+            return None
+
+    ours, theirs = version(":2"), version(":3")
+    if ours is not None and theirs is not None:
+        return merge.merge(name, version(":1") or type(default)(), ours, theirs)[0], "gộp hai phía của lần gộp git dang dở"
+    for rev in git("log", "-n", "20", "--format=%h", "--", name).split():
+        if (got := version(rev)) is not None:
+            return got, f"lấy lại bản đã lưu trong git ({rev}); thay đổi sau đó nằm trong bản hỏng"
+    return default, "không có bản lưu nào, bắt đầu lại từ trống"
 
 
 def _save(name, obj):
     p = DATA / name
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(merge.dumps(name, obj), encoding="utf-8")
-    tmp.replace(p)
+    tmp = DATA / f"{name}.{os.getpid()}.tmp"
+    with exclusive(DATA):
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(merge.dumps(name, obj))
+                f.flush()
+                os.fsync(f.fileno())
+            for left in range(20, -1, -1):
+                try:
+                    tmp.replace(p)
+                    break
+                except PermissionError:  # Windows, while another program reads the file
+                    if not left:
+                        raise
+                    time.sleep(0.05)
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
 def _append(name, obj):
-    with open(DATA / name, "a", encoding="utf-8") as f:
+    with exclusive(DATA), open(DATA / name, "a", encoding="utf-8") as f:
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
@@ -85,6 +198,10 @@ class Store:
         self._stamp = _stamp()
 
     def reload(self):
+        with exclusive(DATA):  # not in the middle of someone's writing: a change between reading and _stamp() would never be seen
+            self._reload()
+
+    def _reload(self):
         base = base_for(DATA)  # plugin data under the user's own layer; None when DATA is a complete data set
         self._base = {n: _load(n, d, base) for n, d in (("glossary.json", []), ("rules.json", {}), ("exceptions.json", {}),
                                                         ("keep_english.json", []))} if base else {}
@@ -547,7 +664,8 @@ def _gl_hint(store, w):
 def lookup_terms(store: Store, text: str, limit: int = 30) -> list[dict]:
     """Glossary entries whose English term occurs in text (longest first) or fuzzy-match a single query."""
     t = text.lower()
-    hits = [g for g in store.glossary if len(g["en"]) > 1 and re.search(r"(?<![a-z])" + re.escape(g["en"].lower()) + r"(?![a-z])", t)]
+    hits = [g for g in store.glossary if len(g["en"]) > 1 and g["en"].lower() in t  # quick test first: building 700 patterns takes 40 ms
+            and re.search(r"(?<![a-z])" + re.escape(g["en"].lower()) + r"(?![a-z])", t)]
     if not hits:
         names = difflib.get_close_matches(t, list(store.gl_by_en), n=limit, cutoff=0.6)
         hits = [store.gl_by_en[n] for n in names]
@@ -603,7 +721,7 @@ def suggest_short(store: Store, en: str, vi: str, layout: dict | None = None, li
     low_en = en.lower()  # (d)
     for g in store.glossary:
         sh = g.get("short")
-        if sh and sh != g["vi"] and re.search(r"(?<![a-z])" + re.escape(g["en"].lower()) + r"(?![a-z])", low_en):
+        if sh and sh != g["vi"] and g["en"].lower() in low_en and re.search(r"(?<![a-z])" + re.escape(g["en"].lower()) + r"(?![a-z])", low_en):
             m = re.search(r"(?<!\w)" + re.escape(g["vi"]) + r"(?!\w)", vi, re.IGNORECASE)
             if m:
                 rep = _cap(sh) if m.group(0)[:1].isupper() else sh

@@ -14,7 +14,7 @@ import json
 import re
 from pathlib import Path
 
-from . import core, lessons, memory
+from . import core, lessons, memory, paths
 
 OLD_DAYS, WAITING_DAYS = 180, 90
 SAME = 0.85  # share of the words two passages have in common, in order
@@ -184,14 +184,15 @@ def main() -> int:
     ap.add_argument("--declined", metavar="FILE", help="mô tả của các PR đã đóng: không đề xuất lại những mục trong đó")
     ap.add_argument("--days", type=int, default=OLD_DAYS, help=f"bài không được dùng tới sau số ngày này là cũ (mặc định {OLD_DAYS})")
     a = ap.parse_args()
-    rows = lessons.load()
     declined = declined_in(Path(a.declined).read_text(encoding="utf-8")) if a.declined else set()
-    steps = plan(rows, core._load(lessons.SEEN, []), old_days=a.days, declined=declined)
-    text = report(rows, steps) if steps else "Không có bài học nào cần dọn.\n"
+    with paths.exclusive(core.DATA):  # an open session may be saving a lesson right now
+        rows = lessons.load()
+        steps = plan(rows, core._load(lessons.SEEN, []), old_days=a.days, declined=declined)
+        text = report(rows, steps) if steps else "Không có bài học nào cần dọn.\n"
+        if a.apply and steps:
+            core._save(lessons.LESSONS, apply(rows, steps))
     if a.report:
         Path(a.report).write_text(text if steps else "", encoding="utf-8")
-    if a.apply and steps:
-        core._save(lessons.LESSONS, apply(rows, steps))
     print(text)
     return 0
 
@@ -204,7 +205,8 @@ def share_main() -> int:
     store, path = core.Store(), Path(a.file)
     if a.receive:
         try:
-            out = receive(store, json.loads(path.read_text(encoding="utf-8")))
+            with paths.exclusive(core.DATA):
+                out = receive(store, json.loads(path.read_text(encoding="utf-8")))
         except (OSError, ValueError) as e:
             out = {"error": f"không đọc được file: {e}"}
         print(json.dumps(out, ensure_ascii=False, indent=1))

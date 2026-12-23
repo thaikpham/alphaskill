@@ -1,0 +1,23 @@
+{
+  "sony-alpha-viet": {
+    "PostToolUse": [
+      {
+        "matcher": "call_mcp_tool|mcp_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 hooks/stop.py antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 hooks/stop.py antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}

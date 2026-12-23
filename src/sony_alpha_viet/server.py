@@ -1,11 +1,13 @@
 """MCP server: Sony Alpha Vietnamese menu translator + blog audit."""
 from __future__ import annotations
 
+import contextlib
 import functools
 import json
 import threading
 from pathlib import Path
 
+import anyio
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
@@ -58,20 +60,51 @@ mcp = FastMCP("sony-alpha-viet", instructions=(
     "Làm theo `lessons` và `repeated_mistakes` trong kết quả tool; thuật ngữ khóa luôn thắng bài học. "
     "Đọc kết quả search_knowledge mà không thấy câu trả lời → gọi lại với unanswered=True. Cuối phiên: review_lessons, đưa `pending` cho người dùng quyết."))
 store = Store()
+PUBLIC = False  # set by make_public(): nothing of the user is shown or recorded
 LOCK = threading.RLock()  # a tool call and the background pull never touch the data files at the same time
+
+
+# These read the data files, change them and write them back: no other session may write in between.
+LEARNS = ("record_term", "record_feedback", "record_lesson", "review_lessons", "remember_translation", "ban_term", "keep_english", "learn",
+          "disable_rule", "obsidian_import", "add_knowledge")
 
 
 def tool(fn):
     """mcp.tool() that first picks up changes made by other processes, so a stale in-memory copy never overwrites them."""
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
-        with LOCK:
+        if PUBLIC:  # nothing is written, so strangers do not wait for each other
+            _check_size(fn.__name__, kwargs)
+            with LOCK:
+                store.refresh()
+            return fn(*args, **kwargs)
+        with LOCK, paths.exclusive(DATA) if fn.__name__ in LEARNS else contextlib.nullcontext():
             store.refresh()
             try:
                 return fn(*args, **kwargs)
             finally:
-                store.mark_current()
+                if fn.__name__ in LEARNS:  # what a session next door writes during any other tool is still news to us
+                    store.mark_current()
     return mcp.tool(annotations=hints(fn.__name__))(wrapper)
+
+
+# A server open to the Internet: one call must not keep everybody waiting. A long post is about 20,000 characters.
+MOST = {"markdown": 60_000, "source": 60_000, "text": 60_000, "items": 100}
+MOST_OTHER, MOST_LINES = 2_000, 3_000
+ONE_STRING = ("lookup_term", "search_memory", "check_fit")  # their `text` is a menu string, not a post
+
+
+def _check_size(tool: str, args: dict) -> None:
+    def size(v) -> int:
+        return len(v) if isinstance(v, str) else sum(map(size, v)) if isinstance(v, (list, tuple)) else sum(map(size, v.values())) if isinstance(v, dict) else 0
+    for name, value in args.items():
+        if isinstance(value, list) and len(value) > MOST["items"]:
+            raise ValueError(f"{name}: tối đa {MOST['items']} mục mỗi lần gọi, hãy chia nhỏ")
+        most = MOST_OTHER * 10 if name == "items" else MOST_OTHER if tool in ONE_STRING else MOST.get(name, MOST_OTHER)
+        if isinstance(value, str) and value.count("\n") > MOST_LINES:
+            raise ValueError(f"{name}: tối đa {MOST_LINES} dòng mỗi lần gọi trên máy chủ công khai")
+        if size(value) > most:
+            raise ValueError(f"{name}: tối đa {most} ký tự mỗi lần gọi trên máy chủ công khai; bản cài trên máy bạn không có giới hạn này")
 
 
 def _layout(max_width, font_w, font_h, rows, linefeed):
@@ -84,6 +117,9 @@ def _layout(max_width, font_w, font_h, rows, linefeed):
 def get_guidelines(section: str = "all") -> str:
     """Quy tắc dịch, ngoại lệ giữ tiếng Anh và các thuật ngữ đã khóa. section: all | rules | exceptions | locked_terms | keep_english | lessons | learning_log."""
     parts = []
+    if core.REPAIRED and not PUBLIC:  # the first thing every session reads
+        parts.append("## Báo ngay cho người dùng: có file dữ liệu bị hỏng, đã sửa và giữ lại bản hỏng\n" + "\n".join(
+            f"- {r['file']}: {r['done']} (bản hỏng: {r['damaged_copy']})" for r in core.REPAIRED))
     if section in ("all", "rules"):
         parts.append(paths.data_file(DATA, "rules.md").read_text(encoding="utf-8"))
     if section in ("all", "exceptions"):
@@ -254,7 +290,10 @@ def disable_rule(rule_id: str, why: str = "") -> dict:
 def commit_memory(message: str = "Cập nhật bộ nhớ dịch", push: bool = True) -> dict:
     """Commit thư mục dữ liệu vào git để mọi thay đổi bộ nhớ có lịch sử và hoàn tác được, rồi đẩy lên remote của repo dữ liệu
     (chỉ khi thư mục dữ liệu là repo riêng có remote; gộp phần máy khác đã đẩy). push=False: chỉ commit. Đọc `sync` để biết đã đẩy chưa."""
-    store.save_rules()  # persist hit counters
+    with paths.exclusive(DATA):  # not around the push below, which waits for the network
+        store.refresh()
+        store.save_rules()  # persist hit counters
+        store.mark_current()
     try:
         return memory.commit_memory(message, push)
     finally:
@@ -448,6 +487,7 @@ def data_info() -> dict:
         "keep_english_count": keep_count,
         "knowledge_count": knowledge_count,
         "own_layer": paths.base_for(DATA) is not None,
+        **({"repaired": core.REPAIRED} if core.REPAIRED and not PUBLIC else {}),
         **({"migrated": MIGRATION} if MIGRATION else {}),
         **({} if PUBLIC else {"sync": sync.status(DATA)})
     }
@@ -652,7 +692,6 @@ def add_knowledge(note: str, text: str, section: str = "Câu hỏi học viên h
     return {**res, **({"answered_questions": answered} if answered else {})}
 
 
-PUBLIC = False  # set by make_public(): nothing of the user is shown or recorded
 OWN_FILES = True  # off when the caller may be elsewhere (make_public, private.make_private): file paths in arguments are never read or written
 
 
@@ -720,6 +759,17 @@ def colorlab_pack(sources: list[str], name: str, repo: str = "", overwrite: bool
     return out
 
 
+def _in_thread(fn):
+    """A long audit runs next to the event loop, so short lookups are answered meanwhile."""
+    @functools.wraps(fn)
+    async def run(**kwargs):
+        return await anyio.to_thread.run_sync(functools.partial(fn, **kwargs), limiter=LONG if len(str(kwargs)) > 5_000 else SHORT)
+    return run
+
+
+SHORT, LONG = anyio.CapacityLimiter(8), anyio.CapacityLimiter(2)  # whole posts queue among themselves: Python runs one thread at a time
+
+
 def make_public() -> None:
     """Mode for a server open to the Internet: drop write tools, never touch callers' file paths,
     never fetch URLs taken from callers' text (citation_checker then reports tiers only)."""
@@ -731,6 +781,8 @@ def make_public() -> None:
         mcp._tool_manager._tools.pop(name, None)
     for name, t in mcp._tool_manager._tools.items():  # what is left ignores file paths here
         t.annotations = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+        if not t.is_async:
+            t.fn, t.is_async = _in_thread(t.fn), True
     mcp._mcp_server.instructions = (
         WHEN + "tra bằng các tool ở đây trước khi trả lời, đừng trả lời theo trí nhớ.\n\n"
         "**Menu**: get_guidelines(section=\"locked_terms\") → prepare_batch → dịch → check_translation cho từng chuỗi, sửa đến khi ok.\n\n"
@@ -740,7 +792,7 @@ def make_public() -> None:
 
 
 def main():
-    """stdio (Claude Code, Gemini CLI) by default; --http for remote clients (ChatGPT developer mode, other MCP hosts)."""
+    """stdio (Claude Code, Codex, Gemini CLI, Antigravity) by default; --http for remote clients (ChatGPT developer mode, other MCP hosts)."""
     import argparse
     import sys
     ap = argparse.ArgumentParser()  # prog from argv: sony-alpha-viet-mcp or "alphaskill serve"
@@ -748,6 +800,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--read-only", action="store_true", help="tắt các tool ghi dữ liệu và đọc/ghi file (nên bật khi mở ra Internet)")
+    ap.add_argument("--push", action="store_true", help="tự lưu và đẩy bộ nhớ mỗi phút và khi dừng, cho nơi không báo lúc phiên kết thúc")
     ap.add_argument("--login", default="", metavar="https://TÊN-MIỀN", help="mở cho ứng dụng ChatGPT, Gemini, Claude với dữ liệu của bạn, có đăng nhập")
     ap.add_argument("--app", action="append", default=[], metavar="TÊN-MIỀN", help="với --login: cho thêm một ứng dụng được đăng nhập")
     a = ap.parse_args()
@@ -761,10 +814,16 @@ def main():
         make_public()
     if not PUBLIC:
         sync.start_background_pull(DATA, LOCK)
+        if a.push:
+            import atexit
+            import os
+            import signal
+            sync.keep_in_step(DATA, LOCK)
+            atexit.register(sync.end_apart)
+            signal.signal(signal.SIGTERM, lambda *_: (sync.end_apart(), os._exit(0)))
     if a.http:
-        import uvicorn
-        from .api import build_app
-        uvicorn.run(build_app(), host=a.host, port=a.port)
+        from . import api
+        api.run(api.build_app(), a.host, a.port, watch=a.read_only)
     else:
         mcp.run()
 

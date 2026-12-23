@@ -76,15 +76,16 @@ Hai kiểu thư mục dữ liệu:
 - **Lớp riêng** (có file `overlay.json`, là thư mục tự tạo): chỉ chứa phần người dùng đã chốt hoặc đã học; thuật ngữ, quy tắc, ghi chú gốc đọc thẳng từ `data-sample/` của plugin, nên cập nhật plugin là có dữ liệu mới. Khi trùng, phần của người dùng thắng. Bản chép cũ được tách tự động ở lần chạy đầu, bản gốc giữ trong `data-backup-<ngày giờ>`.
 
 Đồng bộ (`src/sony_alpha_viet/sync.py`), chỉ khi thư mục dữ liệu là repo git riêng có remote:
-- Kéo về khi server khởi động (chạy nền). Đẩy lên khi gọi `commit_memory`, và khi phiên kết thúc trong Claude Code, Codex, Gemini CLI (`hooks/session_end.py`). Máy chủ `--login` đẩy mỗi phút khi có gì mới.
+- Kéo về khi server khởi động (chạy nền). Đẩy lên khi gọi `commit_memory`, và khi phiên kết thúc trong Claude Code, Codex, Gemini CLI (`hooks/session_end.py`). Antigravity không có sự kiện kết thúc phiên: máy chủ ở đó chạy với `--push`, đẩy mỗi phút khi có gì mới và một lần khi dừng (`sync.keep_in_step`, `sync.end_apart`). Máy chủ `--login` cũng đẩy mỗi phút.
 - Hai máy cùng sửa thì gộp theo từng mục; mục trái nhau: bản duyệt thắng bản nháp, mục khóa thắng mục chưa khóa, quy tắc đã tắt thì vẫn tắt, còn lại lấy bản mới hơn; ghi vào `LEARNING_LOG.md`. Trùng ở ghi chú `.md` thì dừng, không đổi gì. Không bao giờ force push.
 - Tắt: `SONY_VN_SYNC=0` hoặc `"sync": false` trong config.json. Chạy tay: `uv run python -m sony_alpha_viet.sync status|pull|push|end`.
 
 Tự ghi nhận ở cả 4 chế độ (`src/sony_alpha_viet/lessons.py`), không chạy ở chế độ công khai (`--read-only`):
 - `lessons.jsonl`: bài học từ `record_lesson` (trước, sau, lý do, ai sửa). Chỉ bài học `by="user"` không trúng từ cấm, hoặc đã duyệt qua `review_lessons`, mới được trả kèm khi tra cứu.
 - `observations.jsonl`: server tự ghi câu hỏi kho chưa trả lời được, tiêu chí blog mà bản chấm đầu tiên của mỗi bài trượt, quy tắc dựng sẵn bị người dùng sửa ngược.
-- `hooks/stop.py [claude|codex|gemini]`: cuối lượt, nếu người dùng vừa sửa nội dung mà chưa có tool ghi nào được gọi thì nhắc AI một lần. Tắt: `SONY_VN_REMIND=0`.
+- `hooks/stop.py [claude|codex|gemini|antigravity]`: cuối lượt, nếu người dùng vừa sửa nội dung mà chưa có tool ghi nào được gọi thì nhắc AI một lần. Tắt: `SONY_VN_REMIND=0`.
 - Khai báo hook: Claude Code đọc `Stop` trong `.claude-plugin/plugin.json` và `SessionEnd` trong `hooks/hooks.json`; Gemini CLI đọc `hooks/hooks.json` (`AfterAgent`, `SessionEnd`; Claude Code bỏ qua `AfterAgent`); Codex đọc `hooks/codex.json` và chỉ chạy sau khi người dùng bấm tin cậy. Lệnh `SessionEnd` chung ghép hai biến đường dẫn, mỗi công cụ điền biến của mình.
+- Antigravity (`agy`): `.antigravity-plugin/plugin.json`, `mcp_config.json` và `hooks.json` ở gốc repo, theo https://antigravity.google/docs/build-plugins. Thư mục plugin ở đó chỉ đọc nên môi trường Python nằm trong `${PLUGIN_DATA}`. Google không mô tả định dạng nhật ký hội thoại, nên hook ghi tên tool của mình sau mỗi lần gọi (`PostToolUse`) vào `~/.cache/sony-alpha-viet/turns/` rồi `Stop` đọc lại. Tên máy chủ là `sony-alpha-viet_sony-alpha-viet`.
 - Codex chỉ đưa cho mô hình 250 ký tự đầu của `instructions` máy chủ và tên skill, không có mô tả: dòng đầu đó (`FIRST` trong `server.py`) phải tự nói rõ khi nào dùng.
 - Mỗi tool có `readOnlyHint`/`destructiveHint` (hàm `hints`). Thiếu nó, Codex và ChatGPT coi tool tra cứu là ghi và hỏi lại hoặc chặn. Thêm tool ghi mới thì thêm tên vào `WRITE_TOOLS`, và vào `MAY_REPLACE_FILES` nếu nó có thể ghi đè file.
 

@@ -1,4 +1,4 @@
-"""Keep the learned memory in its git remote (alphaskill-data): pull when a session starts, push when it ends.
+"""Keep the learned memory in its git remote (alphaskill-data): pull when a session starts, push when it ends (or as it goes: keep_in_step).
 
 Only for a data directory that is its own git checkout with a remote; never the repo around it. Off: SONY_VN_SYNC=0 or "sync": false in
 config.json. Both sides changed → the data files are merged item by item (merge.py); notes and rules.md are left to git, and a conflict there
@@ -68,16 +68,10 @@ def target(data: Path) -> dict:
         return {"why": str(e)}
 
 
-@contextlib.contextmanager
 def _one_at_a_time(data: Path):
-    """Two sessions may end together. Best effort: no lock where fcntl is missing (Windows)."""
-    try:
-        import fcntl
-        with open(Path(_out(data, "rev-parse", "--absolute-git-dir")) / "sony-alpha-viet.lock", "w") as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
-            yield
-    except ImportError:
-        yield
+    """Two sessions may end together. Held during a push, so it is not the lock around the data files (paths.exclusive); that one is only
+    ever taken inside this one."""
+    return paths.locked(Path(_out(data, "rev-parse", "--absolute-git-dir")) / "sony-alpha-viet.lock", wait=180)
 
 
 def commit(data: Path, message: str, names: tuple | None = None) -> dict:
@@ -108,12 +102,17 @@ def _count(data: Path, spec: str) -> int:
 
 
 def _integrate(data: Path, t: dict, ref: str) -> dict:
-    """Bring `ref` into the current branch."""
+    """Bring `ref` into the current branch. No other session writes between saving our side and putting the merged files in place."""
     if not ref or not _count(data, f"HEAD..{ref}"):
         return {"pulled": 0}
-    commit(data, "Bộ nhớ dịch: lưu trước khi đồng bộ", MEMORY)
     if _git(data, "merge-base", "HEAD", ref, ok=(0, 1)).returncode and _out(data, "rev-parse", "--is-shallow-repository") == "true":
         _git(data, "fetch", "-q", "--unshallow", t["remote"], timeout=120)
+    with paths.exclusive(data):
+        return _merge_in(data, ref)
+
+
+def _merge_in(data: Path, ref: str) -> dict:
+    commit(data, "Bộ nhớ dịch: lưu trước khi đồng bộ", MEMORY)
     behind = _count(data, f"HEAD..{ref}")
     if not _count(data, f"{ref}..HEAD"):
         _git(data, "merge", "-q", "--ff-only", ref)
@@ -158,7 +157,7 @@ def pull(data: Path, lock=None) -> dict:
         ref = _fetch(data, t)
         with lock or contextlib.nullcontext(), _one_at_a_time(data):
             return {"ok": True, "enabled": True, **_integrate(data, t, ref)}
-    except (GitError, ValueError, KeyError) as e:
+    except (GitError, ValueError, KeyError, OSError) as e:
         return {"ok": False, "enabled": True, "why": str(e)}
 
 
@@ -182,7 +181,7 @@ def push(data: Path) -> dict:
                     return {"ok": True, "enabled": True, "pushed": n, "to": f"{t['remote']}/{t['remote_branch']}", **done}
                 if attempt == 2 or not any(x in r.stderr for x in ("fetch first", "non-fast-forward", "cannot lock ref")):
                     raise GitError(r.stderr.strip()[-400:])
-    except (GitError, ValueError, KeyError) as e:
+    except (GitError, ValueError, KeyError, OSError) as e:
         return {"ok": False, "enabled": True, "pushed": 0, "why": str(e), **done}
     return {"ok": False, "enabled": True, "pushed": 0}
 
@@ -198,7 +197,7 @@ def end(data: Path) -> dict:
         ref = f"refs/remotes/{t['remote']}/{t['remote_branch']}"
         if _git(data, "rev-parse", "-q", "--verify", ref, ok=()).returncode == 0 and not _count(data, f"{ref}..HEAD"):
             return {"ok": True, "enabled": True, "pushed": 0}
-    except GitError as e:
+    except (GitError, OSError) as e:
         return {"ok": False, "enabled": True, "why": str(e)}
     return push(data)
 
@@ -226,6 +225,50 @@ def start_background_pull(data: Path, lock) -> None:
         if not LAST["ok"]:
             print(f"sony-alpha-viet: không kéo được bộ nhớ: {LAST['why']}", file=sys.stderr)
     threading.Thread(target=run, daemon=True).start()
+
+
+def save_and_push(data: Path, lock) -> dict:
+    """`end` in the middle of a session. Tools wait for `lock`, so a slow or missing network is found out before taking it."""
+    t = target(data)
+    if "why" in t:
+        return {"ok": True, "enabled": False, "why": t["why"]}
+    try:
+        with lock, _one_at_a_time(data):
+            commit(data, "Bộ nhớ dịch: tự lưu", MEMORY)
+        if status(data).get("not_pushed") == 0:
+            return {"ok": True, "enabled": True, "pushed": 0}
+        _fetch(data, t)
+    except (GitError, OSError) as e:
+        return {"ok": False, "enabled": True, "why": str(e)}
+    with lock:
+        return push(data)
+
+
+def keep_in_step(data: Path, lock, every: float = 60) -> None:
+    """For apps that never say that a conversation is over: save and push what was learned every minute, and pull every ten."""
+    import threading
+    import time
+
+    def run():
+        n, told = 0, ""
+        while True:
+            time.sleep(every)
+            n += 1
+            done = save_and_push(data, lock)
+            if done["ok"] and n % 10 == 0:
+                done = pull(data, lock)
+            why = "" if done["ok"] else done.get("why", "")
+            if why and why != told:
+                print(f"sony-alpha-viet: chưa đồng bộ được bộ nhớ: {why}", file=sys.stderr)
+            told = why
+    threading.Thread(target=run, daemon=True).start()
+
+
+def end_apart() -> None:
+    """`end` in a process of its own: a client that stops the server does not wait for a push."""
+    apart = {"creationflags": 0x00000008 | 0x00000200} if os.name == "nt" else {"start_new_session": True}  # DETACHED_PROCESS | NEW_PROCESS_GROUP
+    subprocess.Popen([sys.executable, "-m", "sony_alpha_viet.sync", "end"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, **apart)
 
 
 def main(argv: list[str] | None = None) -> int:

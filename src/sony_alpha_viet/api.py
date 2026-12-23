@@ -8,8 +8,11 @@ Local:   uv run sony-alpha-viet-mcp --http --read-only        Vercel: `api/index
 """
 from __future__ import annotations
 
+import asyncio
+import faulthandler
 import json
 
+import anyio
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 
@@ -74,6 +77,56 @@ async def call(request: Request) -> Response:
         return _json({"error": str(e)[:500]}, 400)
 
 
+class BodyLimit:
+    """ASGI: refuse a request body over `most` bytes before anything holds it in memory."""
+
+    def __init__(self, app, most: int):
+        self.app, self.most = app, most
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        told = dict(scope["headers"]).get(b"content-length", b"")
+        if told.isdigit() and int(told) > self.most:
+            return await _json({"error": f"tối đa {self.most // 1000} KB mỗi yêu cầu"}, 413)(scope, receive, send)
+        got = 0
+
+        async def counted():  # no Content-Length: count what comes in
+            nonlocal got
+            message = await receive()
+            got += len(message.get("body", b""))
+            if got > self.most:
+                raise ValueError(f"tối đa {self.most // 1000} KB mỗi yêu cầu")
+            return message
+        return await self.app(scope, counted, send)
+
+
+async def _alive(limit: float) -> None:
+    """One regular expression that explodes holds the whole interpreter: no other request is answered and no Python code can stop it. This timer
+    is not Python: when the event loop has not moved for `limit` seconds the process ends, and the Worker starts a new container."""
+    try:
+        while True:
+            faulthandler.dump_traceback_later(limit, exit=True)
+            await anyio.sleep(limit / 4)
+    finally:
+        faulthandler.cancel_dump_traceback_later()
+
+
+def run(app, host: str, port: int, watch: bool = False, limit: float = 30) -> None:
+    import uvicorn
+
+    async def serve():
+        async with anyio.create_task_group() as tg:
+            if watch:
+                tg.start_soon(_alive, limit)
+            await uvicorn.Server(uvicorn.Config(app, host=host, port=port)).serve()
+            tg.cancel_scope.cancel()
+    try:
+        anyio.run(serve)
+    except (KeyboardInterrupt, asyncio.CancelledError):  # Ctrl+C (the second one: Python 3.10); uvicorn has already shut down
+        pass
+
+
 def build_app():
     """The ASGI app (MCP + REST). `server.mcp` is a module singleton, so build once per process."""
     import os
@@ -99,4 +152,4 @@ def build_app():
     mcp.custom_route("/v1", methods=["GET"])(index)
     mcp.custom_route("/v1/{tool}", methods=["GET", "POST", "OPTIONS"])(call)
     mcp.custom_route("/", methods=["GET"])(landing)
-    return mcp.streamable_http_app()
+    return BodyLimit(mcp.streamable_http_app(), 400_000)  # 60,000 Vietnamese characters, each written as \u1ea3

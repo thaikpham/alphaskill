@@ -15,6 +15,8 @@ import re
 import unicodedata
 from urllib.parse import urlparse
 
+from ..core import no_marks
+
 HEADING_RX = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 BULLET_RX = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(\S.*)$")
 TASK_RX = re.compile(r"^\s*[-*+]\s+\[[ xX]\]\s+(\S.*)$")
@@ -36,9 +38,7 @@ def normalize(md: str) -> str:
 
 def fold(s: str) -> str:
     """Chữ thường, bỏ dấu tiếng Việt, đ -> d. Dùng để so khớp không phân biệt dấu."""
-    s = unicodedata.normalize("NFD", s or "")
-    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    return s.replace("đ", "d").replace("Đ", "D").lower()
+    return no_marks(s or "").replace("đ", "d").replace("Đ", "D").lower()
 
 
 def words_of(s: str) -> int:
@@ -100,18 +100,30 @@ def parse_frontmatter(raw_lines: list[str]) -> tuple[dict, int]:
     return fm, end + 1
 
 
+COMMENT_RX = re.compile(r"<!--.*?-->", re.DOTALL)
+SCRIPT_RX = re.compile(r"<script\b[^<>]*>.*?</script>", re.DOTALL | re.IGNORECASE)
+LD_RX = re.compile(r"<script[^<>]*>(.*?)</script>", re.DOTALL | re.IGNORECASE)
+
+
+def until_last(close: str, rx, repl, text: str) -> str:
+    """rx.sub, but only up to the last `close`: after it every opening mark would be searched to the end of the text in vain."""
+    end = _last(close, text)
+    return rx.sub(repl, text[:end]) + text[end:]
+
+
+def _last(close: str, text: str) -> int:
+    """End of the last `close`, 0 when there is none."""
+    return max((m.end() for m in re.finditer(re.escape(close), text, re.IGNORECASE)), default=0)
+
+
 def _mask(raw_lines: list[str], fm_end: int) -> list[str]:
     """Thay vùng không phải văn xuôi bằng dòng trống, giữ nguyên số dòng."""
     out = list(raw_lines)
     for i in range(min(fm_end, len(out))):
         out[i] = ""
     text = "\n".join(out)
-    text = re.sub(
-        r"<!--.*?-->|<script\b[^>]*>.*?</script>",
-        lambda m: "\n" * m.group(0).count("\n"),
-        text,
-        flags=re.DOTALL | re.IGNORECASE,
-    )
+    lines_only = lambda m: "\n" * m.group(0).count("\n")
+    text = until_last("</script>", SCRIPT_RX, lines_only, until_last("-->", COMMENT_RX, lines_only, text))
     out = text.split("\n")
     fence = None
     for i, ln in enumerate(out):
@@ -130,9 +142,11 @@ def _mask(raw_lines: list[str], fm_end: int) -> list[str]:
 def jsonld(markdown: str) -> list[dict]:
     """Mọi node JSON-LD trong bài (kể cả trong code fence). Node lỗi có khóa _error."""
     out: list[dict] = []
-    for block in re.findall(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", markdown, re.DOTALL | re.IGNORECASE):
+    for m in LD_RX.finditer(markdown[:_last("</script>", markdown)]):
+        if "application/ld+json" not in m.group(0)[:m.start(1) - m.start()].lower():
+            continue
         try:
-            data = json.loads(block)
+            data = json.loads(m.group(1))
         except json.JSONDecodeError:
             out.append({"_error": "JSON không hợp lệ"})
             continue
@@ -302,9 +316,9 @@ class Article:
 
     def tables(self) -> list[dict]:
         """[{line, cols, header, rows}] cho bảng Markdown đúng (có dòng phân cách)."""
-        out = []
+        out, end = [], 0
         for i in range(len(self.lines) - 1):
-            if "|" in self.lines[i] and SEP_RX.match(self.lines[i + 1]):
+            if i >= end and "|" in self.lines[i] and SEP_RX.match(self.lines[i + 1]):
                 header = [c.strip() for c in self.lines[i].strip().strip("|").split("|")]
                 rows = 0
                 for ln in self.lines[i + 2:]:
@@ -313,6 +327,7 @@ class Article:
                     else:
                         break
                 out.append({"line": i + 1, "cols": len(header), "header": header, "rows": rows})
+                end = i + 2 + rows
         return out
 
     def task_items(self) -> list[tuple[int, str]]:
@@ -340,8 +355,9 @@ def as_article(x) -> Article:
 
 
 SITE_HOSTS = ("alphacolorlab.com",)
-IMG_RX = re.compile(r"!\[[^\]\n]*\]\([^)\n]*\)")
-MD_LINK_RX = re.compile(r"(?<!!)\[([^\]\n]*)\]\(\s*<?([^)\s>]*)[^)\n]*\)")
+# Neither the text nor the address holds another "[": otherwise "[[[[…" is read to the end again from every bracket.
+IMG_RX = re.compile(r"!\[[^\[\]\n]*\]\([^)\[\n]*\)")
+MD_LINK_RX = re.compile(r"(?<!!)\[([^\[\]\n]*)\]\([ \t]{0,9}<?([^)\s>\[]*)(?:[\s>][^)\n]{0,500})?\)")
 BARE_URL_RX = re.compile(r"https?://[^\s<>\"'\]\)]+")
 PLACEHOLDER_RX = re.compile(r"\[link\s+n\w*\s+b\w*:[^\]\n]*\]", re.IGNORECASE)
 URL_TRAIL = ".,;:!?…"

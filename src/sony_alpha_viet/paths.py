@@ -4,10 +4,14 @@ Two kinds of data directory:
 - full: a complete data set (the private alphaskill-data checkout, data-sample itself). Used as is.
 - layer (has overlay.json): only what this user decided or learned; terms, rules and notes come from the plugin's data-sample/,
   so a plugin update reaches every machine. Directories this program creates are layers."""
+import collections
+import contextlib
+import errno
 import json
 import os
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -55,13 +59,89 @@ def _mark(data: Path):
                                           ensure_ascii=False), encoding="utf-8")
 
 
+# ---------------- one writer at a time, across processes ----------------
+_THREADS: dict = collections.defaultdict(threading.RLock)  # lock file -> the threads of this process queue here first
+_HELD: dict = {}  # lock file -> held by this process now
+
+
+def _lock(f) -> bool:
+    """Take the lock without waiting. False: someone else has it. Raises OSError where the file system has no locks."""
+    try:
+        try:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except ImportError:  # Windows
+            import msvcrt
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        return True
+    except OSError as e:
+        if e.errno in (errno.EAGAIN, errno.EACCES, errno.EDEADLK, 36):  # 36: EDEADLOCK on Windows
+            return False
+        raise
+
+
+@contextlib.contextmanager
+def locked(path: Path, wait: float = 30):
+    """Hold `path` as a lock between processes; the system lets go of it when a process dies. The same process may take it again inside.
+    Where a lock cannot be made (read-only folder, network drive without locks) the work goes on without one."""
+    with _THREADS[path]:
+        if _HELD.get(path):
+            yield
+            return
+        try:
+            f = open(path, "a")
+        except OSError:
+            yield
+            return
+        with f:  # closing the file releases the lock
+            end = time.monotonic() + wait
+            try:
+                while not _lock(f):
+                    if time.monotonic() > end:
+                        raise TimeoutError("một phiên khác đang giữ dữ liệu quá lâu; thử lại sau")
+                    time.sleep(0.02)
+            except TimeoutError:
+                raise
+            except OSError:
+                pass
+            _HELD[path] = True
+            try:
+                yield
+            finally:
+                _HELD[path] = False
+
+
+def git_dir(data: Path) -> Path | None:
+    g = data / ".git"
+    if g.is_file():  # submodule or worktree: "gitdir: <path>"
+        g = data / g.read_text(encoding="utf-8").removeprefix("gitdir:").strip()
+    return g if g.is_dir() else None
+
+
+def exclusive(data: Path):
+    """Around "read the data files, change them, write them back". Two open sessions share these files: without this the second save drops
+    what the first one learned. Never held while waiting for the network."""
+    return locked((git_dir(data) or data) / "sony-alpha-viet.data.lock")  # inside .git when there is one, so it is never committed
+
+
+OWN = ("glossary.json", "rules.json", "exceptions.json", "keep_english.json", "tm.jsonl", "feedback.jsonl", "lessons.jsonl", "rules.md", "knowledge")
+
+
 def ensure_data_dir() -> dict | None:
-    """Create DATA if missing (an empty layer over data-sample, under git). A default directory made by an older version is a full copy
-    of the sample of that day: split it. Returns the migration report, if any."""
+    """Create DATA if missing (an empty layer over data-sample, under git). A folder that is there but holds no data yet, like the clone of a
+    new private repo, becomes a layer too. A default directory made by an older version is a full copy of the sample of that day: split it.
+    Returns the migration report, if any."""
     if DATA.exists():
-        if DATA_SOURCE.startswith("mặc định") and SAMPLE.is_dir() and not (DATA / MARKER).exists() and (DATA / "glossary.json").exists() \
-                and not _has_remote(DATA):
-            return split_copy(DATA, SAMPLE)
+        if not SAMPLE.is_dir() or not DATA.is_dir() or (DATA / MARKER).exists():
+            return None
+        with exclusive(DATA):
+            if (DATA / MARKER).exists():  # another session was faster
+                return None
+            if DATA_SOURCE.startswith("mặc định") and (DATA / "glossary.json").exists() and not _has_remote(DATA):
+                return split_copy(DATA, SAMPLE)
+            if not any((DATA / n).exists() for n in OWN):
+                with contextlib.suppress(OSError):  # read-only: lookups will find nothing, as data_info shows
+                    _mark(DATA)
         return None
     DATA.mkdir(parents=True, exist_ok=True)
     if SAMPLE.is_dir():
