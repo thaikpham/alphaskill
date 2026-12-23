@@ -3,6 +3,8 @@
 (code, skill, data) reaches users only with a new number.
 
     python3 scripts/version.py check [BASE]   same number everywhere; and, against commit BASE, raised if shipped files changed (CI)
+    python3 scripts/version.py show           the number
+    python3 scripts/version.py notes          its part of CHANGELOG.md, for the GitHub Release
     python3 scripts/version.py bump [X.Y.Z]   write a new number everywhere (default: next patch), date the changelog, rebuild portable/
 """
 from __future__ import annotations
@@ -66,8 +68,19 @@ def check(base: str = "") -> list[str]:
     return problems
 
 
+def show() -> str:
+    return find("pyproject.toml", (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
+
+def notes() -> str:
+    m = re.search(rf"(?ms)^## {re.escape(show())} [^\n]*\n(.*?)(?=^## |\Z)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+    if not m or not m.group(1).strip():
+        raise SystemExit(f"CHANGELOG.md chưa có mục {show()}")
+    return m.group(1).strip()
+
+
 def bump(new: str = "") -> str:
-    old = find("pyproject.toml", (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    old = show()
     a, b, c = key(old)
     new = new or f"{a}.{b}.{c + 1}"
     if key(new) <= key(old):
@@ -91,6 +104,8 @@ if __name__ == "__main__":
     cmd, arg = (sys.argv[1:] + ["", ""])[:2]
     if cmd == "bump":
         print(bump(arg))
+    elif cmd in ("show", "notes"):
+        print({"show": show, "notes": notes}[cmd]())
     elif cmd == "check":
         bad = check(arg)
         print("\n".join(f"✗ {p}" for p in bad) or "✓ phiên bản khớp")

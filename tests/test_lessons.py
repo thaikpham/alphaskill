@@ -1,5 +1,6 @@
 """Self-recording in all four modes: lessons, observations, the Stop hook, and that none of it reaches the public side."""
 import json
+import os
 import re
 import subprocess
 import sys
@@ -311,6 +312,7 @@ def test_every_host_declares_both_hooks():
     assert command(shared, "SessionEnd") == 'uv run --no-project --quiet --directory "${CLAUDE_PLUGIN_ROOT}${extensionPath}" python hooks/session_end.py' and "SessionEnd" not in claude
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in for uv is a shell script")
 def test_session_end_leaves_a_gemini_extension_untouched(tmp_path):
     """Gemini CLI blocks an extension whose folder got new files, so the push must use the environment outside it."""
     ext, log = tmp_path / ".gemini/extensions/sony-alpha-viet", tmp_path / "log"
@@ -325,7 +327,7 @@ def test_session_end_leaves_a_gemini_extension_untouched(tmp_path):
         subprocess.run([sys.executable, str(ext / "hooks/session_end.py")], check=True, env={"PATH": f"{tmp_path}:/usr/bin:/bin"})
         for _ in range(100):
             if log.exists():
-                return log.read_text().strip().split("|")
+                return log.read_text(encoding="utf-8").strip().split("|")
             time.sleep(0.05)
     assert end()[:2] == ["", ""]  # any other host: uv's own default
     (ext / ".gemini-extension-install.json").write_text("{}")

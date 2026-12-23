@@ -1,7 +1,7 @@
 """Each host starts the same server from its own manifest, and each has a rule that broke it before."""
 import json
 import re
-import os.path
+import posixpath
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,7 @@ def test_gemini_extension_folder_is_never_written():
     """Gemini CLI signs every file of an installed extension and skips the extension once one is added: no .venv, no __pycache__ in there."""
     server = load("gemini-extension.json")["mcpServers"][NAME]
     home = "/home/u/.gemini"
-    venv = os.path.normpath(server["env"]["UV_PROJECT_ENVIRONMENT"].replace("${extensionPath}", f"{home}/extensions/{NAME}"))
+    venv = posixpath.normpath(server["env"]["UV_PROJECT_ENVIRONMENT"].replace("${extensionPath}", f"{home}/extensions/{NAME}"))
     assert venv.startswith(home + "/") and not venv.startswith(f"{home}/extensions")
     assert server["env"]["PYTHONDONTWRITEBYTECODE"] == "1"
 

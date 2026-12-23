@@ -15,7 +15,7 @@
   "durable_objects": {
     "bindings": [{ "name": "API", "class_name": "ApiContainer" }],
     // The default waits up to 300 s before the object runs the new code: after a deploy the API kept serving
-    // the old notes for 5 minutes, longer than api-deploy-check.yml waits. Seconds.
+    // the old notes for 5 minutes, longer than its check waited. Seconds.
     "code_update_strategy": { "mode": "deferred", "max_delay": 30 }
   },
   // Counted by address in worker/index.ts. namespace_id: any number no other rate limit of this account uses.
@@ -23,5 +23,6 @@
   "exports": {
     "ApiContainer": { "type": "durable-object", "storage": "sqlite" }
   },
-  "observability": { "enabled": true }
+  // Errors only. A line per request would keep the address of every GET, which holds the text people send (PRIVACY.md).
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

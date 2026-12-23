@@ -471,7 +471,9 @@ def data_info() -> dict:
     # own_layer: DATA only holds this user's part, terms and notes come with the plugin
     is_sample = not (DATA / "LEARNING_LOG.md").exists() and len(store.tm) == 0
 
+    from .api import _version
     return {
+        "version": _version(),
         "data_path": str(DATA),
         "data_source": paths.DATA_SOURCE,
         "is_sample_data": is_sample,

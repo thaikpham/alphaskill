@@ -181,7 +181,7 @@ def test_what_was_learned_is_pushed_without_being_asked(tmp_path):
     """The apps have no end-of-session signal."""
     import threading
     from sony_alpha_viet import sync
-    git = lambda *a, cwd=None: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout
+    git = lambda *a, cwd=None: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True, encoding="utf-8").stdout
     git("init", "-q", "--bare", "-b", "main", str(tmp_path / "far.git"))
     git("clone", "-q", str(tmp_path / "far.git"), str(tmp_path / "data"))
     data = tmp_path / "data"

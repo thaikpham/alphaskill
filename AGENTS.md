@@ -154,8 +154,11 @@ Prompts: /sony-alpha-viet:translate_menu, /sony-alpha-viet:write_blog, /sony-alp
 uv sync
 uv run alphaskill check (ruff + pytest + build --check + phiên bản, như CI)
 Một lệnh cho mọi việc: `uv run alphaskill` liệt kê serve, info, agent, review-pairs, obsidian, score, eval, tidy, share, build, export, publish, check. Lệnh cũ (`sony-alpha-viet-mcp`, `scripts/*.py`) vẫn chạy.
-Env: SONY_VN_DATA, SONY_VN_FONT, SONY_VN_SYNC, SONY_VN_REMIND
+Env: SONY_VN_DATA, SONY_VN_VOICE, SONY_VN_TOOLS, SONY_VN_FONT, SONY_VN_SYNC, SONY_VN_REMIND
 Phiên bản: sửa file đi kèm plugin (src, skills, data-sample, hooks, manifest) thì chạy `python3 scripts/version.py bump [X.Y.Z]`; máy đã cài chỉ nhận bản mới khi số này tăng. CI chặn khi quên.
+GitHub (`.github/workflows/`): `ci.yml` chạy trên Linux, Windows, macOS; `release.yml` gắn thẻ và phát hành phiên bản sau khi CI đạt trên `main` (Gemini CLI cài bản phát hành mới nhất, không phải `main`); `api.yml` hỏi API công khai vài câu biết trước đáp án (`scripts/check_api.py`) sau mỗi lần deploy và 4 lần mỗi ngày.
+Chạy được trên Windows: ghi file với `newline="\n"` và `encoding="utf-8"`, đọc đầu ra chương trình khác với `encoding="utf-8"`, hook gọi `uv run`, không gọi `python3`.
+Độ rộng chữ lấy từ bảng `src/sony_alpha_viet/widths.json` (`scripts/build_widths.py`), không cần font trên máy.
 API công khai (chỉ đọc): https://api.alphacolorlab.com — `GET /v1` (danh sách tool + tham số), `GET /v1/<tool>?…` hoặc `POST /v1/<tool>` JSON, MCP ở `/mcp`. Chạy trên máy: `uv run sony-alpha-viet-mcp --http --read-only --port 8765`. Deploy: Cloudflare Worker `alphaskill-api` + Container (`wrangler.jsonc`, `worker/index.ts`, `Dockerfile`): Workers Builds chạy `npx wrangler deploy` khi push lên `main`, container chạy `sony-alpha-viet-mcp --http --read-only` trên `data-sample/`. `api/index.py` + `vercel.json` là bản Vercel cũ.
 
 Hook (`.claude/settings.json` → `scripts/claude_hook.py`): chặn commit/push file dữ liệu vào repo code (PDF, XLSX, tm.jsonl, lessons.jsonl, LEARNING_LOG.md, knowledge/ — chúng thuộc alphaskill-data) và tự build lại `portable/` sau khi sửa `skills/sony-alpha-viet/`.

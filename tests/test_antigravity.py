@@ -97,7 +97,7 @@ def test_tools_loaded_up_front_count_too(tmp_path):
 
 @pytest.mark.parametrize("ev", ["", "[]", '{"hookEventName": "Stop"}', '{"hookEventName": "PostToolUse", "conversationId": "../../x", "toolCall": {}}'])
 def test_unknown_input_is_answered_with_an_empty_object(tmp_path, ev):
-    r = subprocess.run([sys.executable, "hooks/stop.py", "antigravity"], cwd=ROOT, input=ev, capture_output=True, text=True,
+    r = subprocess.run([sys.executable, "hooks/stop.py", "antigravity"], cwd=ROOT, input=ev, capture_output=True, text=True, encoding="utf-8",
                        env={**os.environ, "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)})
     assert (r.returncode, r.stdout.strip(), r.stderr) == (0, "{}", "") and not list(tmp_path.iterdir())
 

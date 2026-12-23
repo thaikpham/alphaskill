@@ -1,0 +1,52 @@
+name: Phản hồi dùng thử
+description: Phiếu 8 câu, khoảng 5 phút
+title: "[Dùng thử] "
+labels: ["dung-thu"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Phiếu này **công khai**: đừng dán nội dung mật, tên khách hay thông tin cá nhân.
+  - type: dropdown
+    id: ai
+    attributes:
+      label: 1. Bạn dùng với AI nào?
+      options: [Claude Code, Codex, Antigravity CLI, Gemini CLI, Ứng dụng chat (dán link), Khác]
+    validations: { required: true }
+  - type: dropdown
+    id: may
+    attributes:
+      label: 2. Máy của bạn
+      options: [Windows, macOS, Linux, Điện thoại]
+    validations: { required: true }
+  - type: dropdown
+    id: cai
+    attributes:
+      label: 3. Cài đặt
+      options: [Tự cài được, Cài được nhưng phải hỏi, Không cài được, Không cần cài]
+    validations: { required: true }
+  - type: input
+    id: phut
+    attributes:
+      label: 4. Mấy phút từ lúc mở hướng dẫn đến kết quả đầu tiên? Kẹt ở bước nào?
+  - type: textarea
+    id: viec
+    attributes:
+      label: 5. Bạn đã thử việc gì? Kết quả dùng được ngay, phải sửa ít, hay phải làm lại?
+    validations: { required: true }
+  - type: textarea
+    id: sai
+    attributes:
+      label: 6. Có chỗ nào sai nghĩa, sai kiến thức, hoặc AI nói chắc mà không đúng?
+      description: Chép nguyên câu AI viết và câu đúng theo bạn.
+  - type: dropdown
+    id: nho
+    attributes:
+      label: 7. Mở phiên mới, AI có nhớ chỗ bạn đã sửa không?
+      options: [Nhớ, Nhớ một phần, Không nhớ, Chưa thử]
+    validations: { required: true }
+  - type: textarea
+    id: tiep
+    attributes:
+      label: 8. Bạn có dùng tiếp không? Vì sao?
+    validations: { required: true }

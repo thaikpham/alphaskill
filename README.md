@@ -4,7 +4,13 @@ Rules, a glossary and tools that let an AI translate Sony Alpha camera menus and
 
 **Author:** Pham Khang Thai · **License:** MIT · **Python:** 3.10+
 
+Unofficial community project. Not affiliated with, endorsed or sponsored by Sony. Sony, Alpha (α) and product names are trademarks of their owners.
+
+**Tiếng Việt:** [hướng dẫn cài và bắt đầu](docs/bat-dau.md) · [quyền riêng tư](PRIVACY.md)
+
 ## Quick start
+
+Everything except the chat option needs **git** and [**uv**](https://docs.astral.sh/uv/getting-started/installation/) on your computer; uv brings Python itself. Works on Windows, macOS and Linux.
 
 **Claude Code** (full feature set: translation memory, frame-width checks, Sony `.xls` files):
 
@@ -53,6 +59,13 @@ Read https://raw.githubusercontent.com/thaikpham/alphaskill/main/llms-full.txt a
 ```
 
 Everything ships with the public glossary, rules and knowledge notes. Private data is optional (see [Data](#data)).
+
+### Updating and going back
+
+A version is published as a [GitHub Release](https://github.com/thaikpham/alphaskill/releases) after CI passed on Windows, macOS and Linux. What the plugin learned lives outside it, so neither step loses anything.
+
+- **Update:** `claude plugin marketplace update alphaskill` then `claude plugin update sony-alpha-viet@alphaskill`; `codex plugin marketplace upgrade` then add the plugin again; `gemini extensions update sony-alpha-viet`; in Antigravity uninstall and install again.
+- **Go back to a version:** remove the marketplace, then add it with a tag: `claude plugin marketplace add "thaikpham/alphaskill#v1.16.0"`, `codex plugin marketplace add thaikpham/alphaskill --ref v1.16.0`, `gemini extensions install https://github.com/thaikpham/alphaskill --ref v1.16.0`.
 
 ## What it does
 
@@ -194,7 +207,7 @@ uv run alphaskill check
 ```
 
 - Edit rules in `skills/sony-alpha-viet/` and data in `data-sample/` (or the private folder, then `alphaskill export`). Never edit `llms-*.txt` or `portable/knowledge/` by hand: `alphaskill build` regenerates them and `alphaskill build --check` fails when they are stale.
-- CI runs ruff, the test suite on Python 3.10 and 3.13, and checks that the generated bundles are current.
+- CI runs ruff and the test suite on Linux (Python 3.10 and 3.13), Windows and macOS, and checks that the generated bundles are current. After it passes on `main`, `release.yml` tags the version and publishes it. `api.yml` asks the public API known questions after each deploy and four times a day.
 - The public API runs on a Cloudflare Worker + Container (`wrangler.jsonc`, `worker/index.ts`, `Dockerfile`), deployed on every push to `main`. The container runs `sony-alpha-viet-mcp --http --read-only` on `data-sample/`. `api/index.py` + `vercel.json` are the old Vercel setup.
 - A Claude Code hook (`scripts/claude_hook.py`) blocks committing private data (PDF, XLSX, `tm.jsonl`, `LEARNING_LOG.md`, `knowledge/` outside `data-sample/`) to this repo and rebuilds `portable/` after skill edits.
-- Guide for AI agents reading the repo: [AGENTS.md](AGENTS.md), [llms.txt](llms.txt). Changes: [CHANGELOG.md](CHANGELOG.md).
+- Guide for AI agents reading the repo: [AGENTS.md](AGENTS.md), [llms.txt](llms.txt). Changes: [CHANGELOG.md](CHANGELOG.md). Privacy: [PRIVACY.md](PRIVACY.md). Security: [SECURITY.md](SECURITY.md).

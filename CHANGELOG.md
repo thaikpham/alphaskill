@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.0 — 2026-12-23
+- Chạy tốt trên Windows và macOS. CI nay kiểm cả ba hệ điều hành.
+  - `alphaskill info` và các lệnh khác không còn dừng vì chữ Việt trên cửa sổ dòng lệnh của Windows.
+  - Phần tự học chạy bằng `uv` thay cho `python3`, thứ mà phần lớn máy Windows không có. **Codex sẽ hỏi lại "Hooks need review" một lần:** chọn Trust all and continue.
+- Đo độ rộng chữ cho cùng kết quả trên mọi máy. Trước đây máy Mac đời mới và API công khai thiếu font nên chỉ ước lượng, có dòng lệch tới 25%. Không còn cần thư viện Pillow.
+- Mỗi phiên bản được phát hành thành GitHub Release sau khi CI đạt, nên có thể quay lại bản cũ. Gemini CLI luôn cài bản phát hành mới nhất: trước đây người mới nhận bản 1.3.1.
+- Hai phiên mở cùng lúc ngay lần cài đầu tiên không còn dùng hai khóa khác nhau.
+- API công khai không còn ghi địa chỉ từng yêu cầu vào nhật ký, vì địa chỉ đó chứa chữ người dùng gửi.
+- Thêm [hướng dẫn tiếng Việt cho người mới](docs/bat-dau.md), [quyền riêng tư](PRIVACY.md), [bảo mật](SECURITY.md), phiếu phản hồi và kế hoạch thử với 10–20 người.
+- `data_info` cho biết phiên bản đang chạy.
+
 ## 1.15.0 — 2026-12-23
 - Giọng viết nay là một thiết lập. Mặc định là **trung lập**: nêu cả điểm yếu, so sánh các hãng bằng dữ kiện, không kết bài bằng khẩu hiệu. Giọng thương hiệu Sony vẫn còn: `"voice": "sony"` trong `~/.config/sony-alpha-viet/config.json`.
   - Máy đang dùng bộ dữ liệu riêng đầy đủ (alphaskill-data) giữ nguyên giọng Sony và mọi công cụ, không cần làm gì.

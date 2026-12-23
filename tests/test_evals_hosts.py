@@ -48,7 +48,7 @@ def cli(ai, tmp_path, monkeypatch):
         f = tmp_path / eh.COMMAND[ai]
         f.write_text(FAKE.format(python=sys.executable, here=str(tmp_path), special=special), encoding="utf-8")
         f.chmod(0o755)
-        return lambda: [json.loads(x) for x in (tmp_path / "calls").read_text().splitlines()]
+        return lambda: [json.loads(x) for x in (tmp_path / "calls").read_text(encoding="utf-8").splitlines()]
     return make
 
 
